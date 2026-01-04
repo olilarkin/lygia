@@ -1,0 +1,67 @@
+const float DITHER_TRIANGLENOISE_COORD = sk_FragCoord.xy;
+const float DITHER_TRIANGLENOISE_PRECISION = 255;
+
+// Included from: ../../math/decimate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: decimate a value with an specific precision
+use: <float|float2|float3|float4> decimate(<float|float2|float3|float4> value, <float|float2|float3|float4> precision)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float decimate(float v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float2 p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float3 p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float4 p){ return floor(v*p)/p; }
+// End include: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: "2016, Banding in Games: A Noisy Rant"
+use:
+    - <float4|float3|float> ditherTriangleNoise(<float4|float3|float> value, <float2> st, <float> time)
+    - <float4|float3|float> ditherTriangleNoise(<float4|float3|float> value, <float> time)
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float triangleNoise(HIGHP in float2 st) {
+    st = floor(st);
+    st  = fract(st * float2(5.3987, 5.4421));
+    st += dot(st.yx, st.xy + float2(21.5351, 14.3137));
+
+    HIGHP float xy = st.x * st.y;
+    return (fract(xy * 95.4307) + fract(xy * 75.04961) - 1.0);
+}
+
+float3 ditherTriangleNoise(const in float3 color, const HIGHP in float2 st, const int pres) {
+
+    float3 ditherPattern = float3(triangleNoise(st));
+
+    // return color + ditherPattern / 255.0;
+    float d = float(pres);
+    float h = 0.5/d;
+    return decimate(color - h + ditherPattern / d, d);
+}
+
+float ditherTriangleNoise(const in float b, const HIGHP in float2 st) { return b + triangleNoise(st) / float(DITHER_TRIANGLENOISE_PRECISION); }
+float3 ditherTriangleNoise(const in float3 color, const in float2 xy) {  return ditherTriangleNoise(color, xy, DITHER_TRIANGLENOISE_PRECISION); }
+float4 ditherTriangleNoise(const in float4 color, const in float2 xy) {  return float4(ditherTriangleNoise(color.rgb, xy, DITHER_TRIANGLENOISE_PRECISION), color.a); }
+
+float ditherTriangleNoise(const in float val, int pres) { return ditherTriangleNoise(float3(val),DITHER_TRIANGLENOISE_COORD, pres).r; }
+float3 ditherTriangleNoise(const in float3 color, int pres) { return ditherTriangleNoise(color, DITHER_TRIANGLENOISE_COORD, pres); }
+float4 ditherTriangleNoise(const in float4 color, int pres) { return float4(ditherTriangleNoise(color.rgb, DITHER_TRIANGLENOISE_COORD, pres), color.a); }
+
+float ditherTriangleNoise(const in float val) { return ditherTriangleNoise(float3(val), DITHER_TRIANGLENOISE_COORD, DITHER_TRIANGLENOISE_PRECISION).r; }
+float3 ditherTriangleNoise(const in float3 color) { return ditherTriangleNoise(color, DITHER_TRIANGLENOISE_COORD, DITHER_TRIANGLENOISE_PRECISION); }
+float4 ditherTriangleNoise(const in float4 color) { return float4(ditherTriangleNoise(color.rgb), color.a); }

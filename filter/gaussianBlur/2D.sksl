@@ -1,0 +1,92 @@
+const float SAMPLER_TYPE = sampler2D;
+const float4 GAUSSIANBLUR2D_TYPE = float4;
+const float GAUSSIANBLUR2D_KERNELSIZE = kernelSize;
+
+// Included from: ../../math/gaussian.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: gaussian coefficient
+use: <float4|float3|float2|float> gaussian(<float> sigma, <float4|float3|float2|float> d)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_gaussian.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gaussian(float d, float s) { return exp(-(d*d) / (2.0 * s*s)); }
+float gaussian( float2 d, float s) { return exp(-( d.x*d.x + d.y*d.y) / (2.0 * s*s)); }
+float gaussian( float3 d, float s) { return exp(-( d.x*d.x + d.y*d.y + d.z*d.z ) / (2.0 * s*s)); }
+float gaussian( float4 d, float s) { return exp(-( d.x*d.x + d.y*d.y + d.z*d.z + d.w*d.w ) / (2.0 * s*s)); }
+// End include: ../../math/gaussian.glsl
+// Included from: ../../sample/clamp2edge.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a clamp to edge texture
+use: <float4> sampleClamp2edge(<SAMPLER_TYPE> tex, <float2> st [, <float2> texResolution]);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    float2 pixel = 1.0/texResolution;
+    return SAMPLER_FNC( tex, clamp(st, pixel, 1.0-pixel) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, clamp(st, float2(0.01), float2(0.99) ) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float edge) {
+    return SAMPLER_FNC( tex, clamp(st, float2(edge), float2(1.0 - edge) ) );
+}
+// End include: ../../sample/clamp2edge.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Two dimension Gaussian Blur to be applied in only one passes
+use: gaussianBlur2D(<SAMPLER_TYPE> texture, <float2> st, <float2> pixel_direction, const int kernelSize)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - GAUSSIANBLUR2D_TYPE: Default `float4`
+    - GAUSSIANBLUR2D_SAMPLER_FNC(TEX, UV): Default `sample(tex, TEX, UV)`
+    - GAUSSIANBLUR2D_KERNELSIZE: Use only for WebGL 1.0 and OpenGL ES 2.0 . For example  RaspberryPis is not happy with dynamic loops. Default is 'kernelSize'
+examples:
+    - /shaders/filter_gaussianBlur2D.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+GAUSSIANBLUR2D_TYPE gaussianBlur2D(in SAMPLER_TYPE tex, in float2 st, in float2 offset, const int kernelSize) {
+    GAUSSIANBLUR2D_TYPE accumColor = GAUSSIANBLUR2D_TYPE(0.);
+
+
+    float accumWeight = 0.;
+    const float k = 0.15915494; // 1 / (2*PI)
+    float2 xy = float2(0.0);
+    for (int j = 0; j < GAUSSIANBLUR2D_KERNELSIZE; j++) {
+        xy.y = -.5 * (kernelSizef - 1.) + float(j);
+        for (int i = 0; i < GAUSSIANBLUR2D_KERNELSIZE; i++) {
+            xy.x = -0.5 * (kernelSizef - 1.) + float(i);
+            float weight = (k / kernelSizef) * gaussian(xy, kernelSizef);
+            accumColor += weight * GAUSSIANBLUR2D_SAMPLER_FNC(tex, st + xy * offset);
+            accumWeight += weight;
+        }
+    }
+    return accumColor / accumWeight;
+}

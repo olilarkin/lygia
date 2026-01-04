@@ -1,0 +1,29 @@
+// Included from: saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: bump in a range between -1 and 1
+use: <float|float3> bump(<float|float3> x[], <float|float3> k])
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float bump(float x, float k){ return saturate( (1.0 - x * x) - k); }
+float3 bump(float3 x, float3 k){ return saturate( (1.0 - x * x) - k); }
+float bump(float x) { return max(1.0 - x * x, 0.0); }
+float3 bump(float3 x) { return max(float3(1.,1.,1.) - x * x, float3(0.,0.,0.)); }

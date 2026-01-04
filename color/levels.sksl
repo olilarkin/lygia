@@ -1,0 +1,79 @@
+// Included from: levels/inputRange.glsl
+/*
+contributors: Johan Ismael
+description: |
+    Color input range adjustment similar to Levels adjustment tool in Photoshop
+    Adapted from Romain Dura (http://mouaif.wordpress.com/?p=94)
+use: levelsInputRange(<float3|float4> color, <float|float3> minInput, <float|float3> maxInput)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 levelsInputRange(in float3 v, in float3 iMin, in float3 iMax) { return min(max(v - iMin, float3(0.)) / (iMax - iMin), float3(1.)); }
+float4 levelsInputRange(in float4 v, in float3 iMin, in float3 iMax) { return float4(levelsInputRange(v.rgb, iMin, iMax), v.a); }
+float3 levelsInputRange(in float3 v, in float iMin, in float iMax) { return levelsInputRange(v, float3(iMin), float3(iMax)); }
+float4 levelsInputRange(in float4 v, in float iMin, in float iMax) { return float4(levelsInputRange(v.rgb, iMin, iMax), v.a); }
+// End include: levels/inputRange.glsl
+// Included from: levels/outputRange.glsl
+/*
+contributors: Johan Ismael
+description: |
+    Color output range adjustment similar to Levels adjustment in Photoshop
+    Adapted from Romain Dura (http://mouaif.wordpress.com/?p=94)
+use: levelsOutputRange(<float3|float4> color, float minOutput, float maxOutput)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 levelsOutputRange(in float3 v, in float3 oMin, in float3 oMax) { return mix(oMin, oMax, v); }
+float4 levelsOutputRange(in float4 v, in float3 oMin, in float3 oMax) { return float4(levelsOutputRange(v.rgb, oMin, oMax), v.a); }
+float3 levelsOutputRange(in float3 v, in float oMin, in float oMax) { return levelsOutputRange(v, float3(oMin), float3(oMax)); }
+float4 levelsOutputRange(in float4 v, in float oMin, in float oMax) { return float4(levelsOutputRange(v.rgb, oMin, oMax), v.a); }
+// End include: levels/outputRange.glsl
+// Included from: levels/gamma.glsl
+
+/*
+contributors: Johan Ismael
+description: |
+    Color gamma correction similar to Levels adjustment in Photoshop
+    Adapted from Romain Dura (http://mouaif.wordpress.com/?p=94)
+use: levelsGamma(<float3|float4> color, <float|float3> gamma)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 levelsGamma(in float3 v, in float3 g) { return pow(v, 1.0 / g); }
+float3 levelsGamma(in float3 v, in float g) { return levelsGamma(v, float3(g)); }
+float4 levelsGamma(in float4 v, in float3 g) { return float4(levelsGamma(v.rgb, g), v.a); }
+float4 levelsGamma(in float4 v, in float g) { return float4(levelsGamma(v.rgb, g), v.a); }
+// End include: levels/gamma.glsl
+
+/*
+contributors: Johan Ismael
+description: |
+    Combines inputRange, outputRange and gamma functions into one
+    Adapted from Romain Dura (http://mouaif.wordpress.com/?p=94)
+use: levels(<float3|float4> color, <float|float3> minInput, <float|float3> gamma, <float|float3 maxInput, <float|float3 minOutput, <float|float3 maxOutput)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 levels(in float3 v, in float3 iMin, in float3 g, in float3 iMax, in float3 oMin, in float3 oMax) {
+    return levelsOutputRange( levelsGamma( levelsInputRange(v, iMin, iMax), g), oMin, oMax);
+}
+
+float3 levels(in float3 v, in float iMin, in float g, in float iMax, in float oMin, in float oMax) {
+    return levels(v, float3(iMin), float3(g), float3(iMax), float3(oMin), float3(oMax));
+}
+
+float4 levels(in float4 v, in float3 iMin, in float3 g, in float3 iMax, in float3 oMin, in float3 oMax) {
+    return float4(levels(v.rgb, iMin, g, iMax, oMin, oMax), v.a);
+}
+
+float4 levels(in float4 v, in float iMin, in float g, in float iMax, in float oMin, in float oMax) {
+    return float4(levels(v.rgb, iMin, g, iMax, oMin, oMax), v.a);
+}

@@ -1,0 +1,1109 @@
+const float3 DARK_SKIN = float3(0.46017,0.33059,0.27477);
+const float3 DARK_SKIN_XYZ = float3(11.684,10.637,7.242);
+const float3 DARK_SKIN_LAB = float3(38.96,11.7,13.73);
+const float3 DARK_SKIN_LCH = float3(38.96,18.04,49.57);
+const float3 DARK_SKIN_XYY = float3(0.400, 0.350, 10.1);
+const float3 LIGHT_SKIN = float3(0.769, 0.576, 0.506);
+const float3 LIGHT_SKIN_XYZ = float3(37.29,34.404,25.454);
+const float3 LIGHT_SKIN_LAB = float3(65.28,15.68,16.94);
+const float3 LIGHT_SKIN_LCH = float3(65.28,23.08,47.21);
+const float3 LIGHT_SKIN_XYY = float3(0.377, 0.345, 35.8);
+const float3 BLUE_SKY = float3(0.356, 0.472, 0.609);
+const float3 BLUE_SKY_XYZ = float3(17.916,19.032,34.703);
+const float3 BLUE_SKY_LAB = float3(50.73,-0.92,-21.57);
+const float3 BLUE_SKY_LCH = float3(50.73,21.59,267.55);
+const float3 BLUE_SKY_XYY = float3(0.247, 0.251, 19.3);
+const float3 FOLIAGE = float3(0.357, 0.427, 0.247);
+const float3 FOLIAGE_XYZ = float3(10.906,13.784,7.155);
+const float3 FOLIAGE_LAB = float3(43.92,-15.31,22.61);
+const float3 FOLIAGE_LCH = float3(43.92,27.31,124.12);
+const float3 FOLIAGE_XYY = float3(0.337, 0.422, 13.3);
+const float3 BLUE_FLOWER = float3(0.518, 0.506, 0.694);
+const float3 BLUE_FLOWER_XYZ = float3(25.42,23.896,44.94);
+const float3 BLUE_FLOWER_LAB = float3(55.98,11.87,-24.81);
+const float3 BLUE_FLOWER_LCH = float3(55.98,27.5,295.57);
+const float3 BLUE_FLOWER_XYY = float3(0.265, 0.240, 24.3);
+const float3 BLUISH_GREEN = float3(0.384, 0.749, 0.675);
+const float3 BLUISH_GREEN_XYZ = float3(31.342,43.112,46.048);
+const float3 BLUISH_GREEN_LAB = float3(71.63,-32.29,0.96);
+const float3 BLUISH_GREEN_LCH = float3(71.63,32.3,178.29);
+const float3 BLUISH_GREEN_XYY = float3(0.261, 0.343, 43.1);
+const float3 ORANGE = float3(0.867, 0.487, 0.184);
+const float3 ORANGE_XYZ = float3(38.041,30.531,6.671);
+const float3 ORANGE_LAB = float3(62.11,31.79,55.83);
+const float3 ORANGE_LCH = float3(62.11,64.24,60.34);
+const float3 ORANGE_XYY = float3(0.506, 0.407, 30.1);
+const float3 PURPLISH_BLUE = float3(0.290, 0.357, 0.671);
+const float3 PURPLISH_BLUE_XYZ = float3(14.025,12.012,40.373);
+const float3 PURPLISH_BLUE_LAB = float3(41.23,17.51,-45.0);
+const float3 PURPLISH_BLUE_LCH = float3(41.23,48.29,291.26);
+const float3 PURPLISH_BLUE_XYY = float3(0.211, 0.175, 12.0);
+const float3 MODERATE_RED = float3(0.769, 0.333, 0.384);
+const float3 MODERATE_RED_XYZ = float3(28.491,19.254,13.978);
+const float3 MODERATE_RED_LAB = float3(50.98,45.91,14.6);
+const float3 MODERATE_RED_LCH = float3(50.98,48.17,17.64);
+const float3 MODERATE_RED_XYY = float3(0.453, 0.306, 19.8);
+const float3 PURPLE = float3(0.365, 0.231, 0.420);
+const float3 PURPLE_XYZ = float3(8.81,6.597,14.816);
+const float3 PURPLE_LAB = float3(30.87,24.25,-22.06);
+const float3 PURPLE_LCH = float3(30.87,32.78,317.71);
+const float3 PURPLE_XYY = float3(0.285, 0.202, 6.6);
+const float3 YELLOW_GREEN = float3(0.624, 0.745, 0.227);
+const float3 YELLOW_GREEN_XYZ = float3(33.992,44.969,11.835);
+const float3 YELLOW_GREEN_LAB = float3(72.87,-28.16,57.78);
+const float3 YELLOW_GREEN_LCH = float3(72.87,64.28,115.98);
+const float3 YELLOW_GREEN_XYY = float3(0.380, 0.489, 44.3);
+const float3 ORANGE_YELLOW = float3(0.894, 0.635, 0.160);
+const float3 ORANGE_YELLOW_XYZ = float3(45.74,42.941,8.056);
+const float3 ORANGE_YELLOW_LAB = float3(71.51,14.6,66.93);
+const float3 ORANGE_YELLOW_LCH = float3(71.51,68.5,77.69);
+const float3 ORANGE_YELLOW_XYY = float3(0.473, 0.438, 43.1);
+const float3 BLUE = float3(0.176, 0.247, 0.584);
+const float3 BLUE_XYZ = float3(8.374,6.347,29.467);
+const float3 BLUE_LAB = float3(30.27,23.04,-49.59);
+const float3 BLUE_LCH = float3(30.27,54.68,294.92);
+const float3 BLUE_XYY = float3(0.187, 0.129, 6.1);
+const float3 GREEN = float3(0.239, 0.588, 0.290);
+const float3 GREEN_XYZ = float3(14.881,23.932,10.401);
+const float3 GREEN_LAB = float3(56.02,-40.94,32.75);
+const float3 GREEN_LCH = float3(56.02,52.43,141.35);
+const float3 GREEN_XYY = float3(0.305, 0.478, 23.4);
+const float3 RED = float3(0.690, 0.224, 0.227);
+const float3 RED_XYZ = float3(20.197,12.553,5.383);
+const float3 RED_LAB = float3(42.08,48.02,26.74);
+const float3 RED_LCH = float3(42.08,54.96,29.11);
+const float3 RED_XYY = float3(0.539, 0.313, 12.0);
+const float3 YELLOW = float3(0.925, 0.784, 0.094);
+const float3 YELLOW_XYZ = float3(55.779,59.612,9.448);
+const float3 YELLOW_LAB = float3(81.63,-2.19,79.78);
+const float3 YELLOW_LCH = float3(81.63,79.81,91.57);
+const float3 YELLOW_XYY = float3(0.448, 0.470, 59.1);
+const float3 MAGENTA = float3(0.749, 0.309, 0.598);
+const float3 MAGENTA_XYZ = float3(30.689,20.117,32.074);
+const float3 MAGENTA_LAB = float3(51.97,50.05,-15.89);
+const float3 MAGENTA_LCH = float3(51.97,52.51,342.39);
+const float3 MAGENTA_XYY = float3(0.364, 0.233, 19.8);
+const float3 CYAN = float3(0.000, 0.537, 0.659);
+const float3 CYAN_XYZ = float3(15.131,20.357,40.473);
+const float3 CYAN_LAB = float3(52.24,-23.14,-26.15);
+const float3 CYAN_LCH = float3(52.24,34.92,228.49);
+const float3 CYAN_XYY = float3(0.196, 0.252, 19.8);
+const float3 WHITE = float3(0.956, 0.956, 0.945);
+const float3 WHITE_XYZ = float3(86.047,90.868,96.433);
+const float3 WHITE_LAB = float3(96.36,-0.6,1.65);
+const float3 WHITE_LCH = float3(96.36,1.76,109.99);
+const float3 WHITE_XYY = float3(0.310, 0.316, 90.0);
+const float3 NEUTRAL_80 = float3(0.789, 0.797, 0.797);
+const float3 NEUTRAL_80_XYZ = float3(56.562,59.821,65.218);
+const float3 NEUTRAL_80_LAB = float3(81.74,-0.73,-0.07);
+const float3 NEUTRAL_80_LCH = float3(81.74,0.74,185.65);
+const float3 NEUTRAL_80_XYY = float3(0.310, 0.316, 59.1);
+const float3 NEUTRAL_65 = float3(0.635, 0.643, 0.643);
+const float3 NEUTRAL_65_XYZ = float3(35.144,37.209,40.764);
+const float3 NEUTRAL_65_LAB = float3(67.43,-0.75,-0.29);
+const float3 NEUTRAL_65_LCH = float3(67.43,0.81,201.35);
+const float3 NEUTRAL_65_XYY = float3(0.310, 0.316, 36.2);
+const float3 NEUTRAL_50 = float3(0.475, 0.478, 0.478);
+const float3 NEUTRAL_50_XYZ = float3(18.505,19.497,21.306);
+const float3 NEUTRAL_50_LAB = float3(51.26,-0.14,-0.14);
+const float3 NEUTRAL_50_LCH = float3(51.26,0.2,225.42);
+const float3 NEUTRAL_50_XYY = float3(0.310, 0.316, 19.8);
+const float3 NEUTRAL_35 = float3(0.329, 0.333, 0.337);
+const float3 NEUTRAL_35_XYZ = float3(8.737,9.233,10.323);
+const float3 NEUTRAL_35_LAB = float3(36.43,-0.33,-0.8);
+const float3 NEUTRAL_35_LCH = float3(36.43,0.87,247.43);
+const float3 NEUTRAL_35_XYY = float3(0.310, 0.316, 9.0);
+const float3 BLACK = float3(0.200, 0.200, 0.204);
+const float3 BLACK_XYZ = float3(3.185,3.342,3.727);
+const float3 BLACK_LAB = float3(21.36,0.14,-0.51);
+const float3 BLACK_LCH = float3(21.36,0.53,285.38);
+const float3 BLACK_XYY = float3(0.310, 0.316, 3.1);
+const float3 LOW_SAT_RED = float3(0.824, 0.475, 0.459);
+const float3 LOW_SAT_RED_LAB = float3(61.35, 34.81, 18.38);
+const float3 LOW_SAT_YELLOW = float3(0.847, 0.702, 0.353);
+const float3 LOW_SAT_YELLOW_LAB = float3(75.50, 5.84, 50.42);
+const float3 LOW_SAT_GREEN = float3(0.498, 0.686, 0.471);
+const float3 LOW_SAT_GREEN_LAB = float3(66.82, -25.1, 23.47);
+const float3 LOW_SAT_CYAN = float3(0.259, 0.616, 0.702);
+const float3 LOW_SAT_CYAN_LAB = float3(60.53, -22.6, -20.40);
+const float3 LOW_SAT_BLUE = float3(0.455, 0.576, 0.761);
+const float3 LOW_SAT_BLUE_LAB = float3(59.66, -2.03, -28.46);
+const float3 LOW_SAT_MAGENTA = float3(0.745, 0.475, 0.604);
+const float3 LOW_SAT_MAGENTA_LAB = float3(59.15, 30.83, -5.72);
+const float3 RED_TINT_10 = float3(0.855, 0.796, 0.788);
+const float3 RED_TINT_10_LAB = float3(82.68, 5.03, 3.02);
+const float3 GREEN_TINT_10 = float3(0.796, 0.804, 0.769);
+const float3 GREEN_TINT_10_LAB = float3(82.25, -2.42, 3.78);
+const float3 BLUE_TINT_10 = float3(0.808, 0.796, 0.816);
+const float3 BLUE_TINT_10_LAB = float3(82.29, 2.20, -2.04);
+const float3 RED_TONE_90 = float3(0.259, 0.224, 0.227);
+const float3 RED_TONE_90_LAB = float3(24.89, 4.43, 0.78);
+const float3 GREEN_TONE_90 = float3(0.212, 0.239, 0.220);
+const float3 GREEN_TONE_90_LAB = float3(24.89, 4.43, 0.78);
+const float3 BLUE_TONE_90 = float3(0.247, 0.235, 0.271);
+const float3 BLUE_TONE_90_LAB = float3(24.89, 4.43, 0.78);
+const float3 LIGHTEST_SKIN = float3(0.929, 0.808, 0.729);
+const float3 LIGHTEST_SKIN_LAB = float3(85.42, 9.41, 14.49);
+const float3 LIGHTER_SKIN = float3(0.827, 0.686, 0.522);
+const float3 LIGHTER_SKIN_LAB = float3(74.28, 9.05, 27.21);
+const float3 MODERATE_SKIN = float3(0.757, 0.584, 0.357);
+const float3 MODERATE_SKIN_LAB = float3(64.57, 12.39, 37.24);
+const float3 MEDIUM_SKIN = float3(0.545, 0.365, 0.239);
+const float3 MEDIUM_SKIN_LAB = float3(44.49, 17.23, 26.24);
+const float3 DEEP_SKIN = float3(0.290, 0.216, 0.180);
+const float3 DEEP_SKIN_LAB = float3(25.29, 7.95, 8.87);
+const float3 GRAY_95 = float3(0.224, 0.212, 0.220);
+const float3 GRAY_95_LAB = float3(22.67, 2.11, -1.10);
+const float3 GRAY_05 = float3(0.945, 0.914, 0.898);
+const float3 GRAY_05_LAB = float3(90.31, 0.39, 1.09);
+const float3 GRAY_10 = float3(0.898, 0.871, 0.863);
+const float3 GRAY_10_LAB = float3(88.85, 1.59, 2.27);
+const float3 GRAY_30 = float3(0.714, 0.698, 0.690);
+const float3 GRAY_30_LAB = float3(71.42, 0.99, 1.89);
+const float3 GRAY_50 = float3(0.545, 0.533, 0.529);
+const float3 GRAY_50_LAB = float3(55.89, 0.57, 1.19);
+const float3 GRAY_70 = float3(0.392, 0.388, 0.380);
+const float3 GRAY_70_LAB = float3(41.57, 0.24, 1.45);
+const float3 GRAY_90 = float3(0.247, 0.239, 0.243);
+const float3 GRAY_90_LAB = float3(25.65, 1.24, 0.05);
+const float3 CARD_WHITE = float3(0.976, 0.949, 0.933);
+const float3 CARD_WHITE_LAB = float3(95.99, 0.39, 1.09);
+const float3 GRAY_20 = float3(0.792, 0.777, 0.765);
+const float3 GRAY_20_LAB = float3(79.99, 1.17, 2.05);
+const float3 GRAY_40 = float3(0.631, 0.616, 0.604);
+const float3 GRAY_40_LAB = float3(65.52, 0.69, 1.86);
+const float3 GRAY_60 = float3(0.478, 0.463, 0.455);
+const float3 GRAY_60_LAB = float3(49.62, 0.58, 1.56);
+const float3 GRAY_80 = float3(0.314, 0.314, 0.306);
+const float3 GRAY_80_LAB = float3(33.55, 0.35, 1.40);
+const float3 CARD_BLACK = float3(0.169, 0.161, 0.169);
+const float3 CARD_BLACK_LAB = float3(16.91, 1.43, -0.81 );
+const float3 PRIMARY_CYAN = float3(0.000, 0.498, 0.623);
+const float3 PRIMARY_CYAN_LAB = float3(47.12, -32.50, -28.75);
+const float3 PRIMARY_MAGENTA = float3(0.753, 0.294, 0.569);
+const float3 PRIMARY_MAGENTA_LAB = float3(50.49, 53.45, -13.55);
+const float3 PRIMARY_YELLOW = float3(0.961, 0.804, 0.000);
+const float3 PRIMARY_YELLOW_LAB = float3(83.61, 3.36, 87.02);
+const float3 PRIMARY_RED = float3(0.729, 0.102, 0.200);
+const float3 PRIMARY_RED_LAB = float3(41.05, 60.75, 31.17);
+const float3 PRIMARY_GREEN = float3(0.224, 0.573, 0.251);
+const float3 PRIMARY_GREEN_LAB = float3(54.14, -40.80, 34.75);
+const float3 PRIMARY_BLUE = float3(0.098, 0.216, 0.529);
+const float3 PRIMARY_BLUE_LAB = float3(24.75, 13.78, -49.48);
+const float3 PRIMARY_ORANGE = float3(0.871, 0.463, 0.125);
+const float3 PRIMARY_ORANGE_LAB = float3(60.94, 38.21, 61.31);
+const float3 BLUEPRINT = float3(0.227, 0.349, 0.627);
+const float3 BLUEPRINT_LAB = float3(37.80, 7.30, -43.04);
+const float3 PINK = float3(0.765, 0.310, 0.373);
+const float3 PINK_LAB = float3(49.81, 48.50, 15.76);
+const float3 VIOLET = float3(0.325, 0.227, 0.416);
+const float3 VIOLET_LAB = float3(28.88, 19.36, -24.48);
+const float3 APPLE_GREEN = float3(0.616, 0.737, 0.212);
+const float3 APPLE_GREEN_LAB = float3(72.45, -23.60, 60.47);
+const float3 SUNFLOWER = float3(0.933, 0.620, 0.098);
+const float3 SUNFLOWER_LAB = float3(71.65, 23.74, 72.28);
+const float3 AQUA = float3(0.384, 0.733, 0.651);
+const float3 AQUA_LAB = float3(70.19, -31.90, 1.98);
+const float3 LAVANDER = float3(0.494, 0.490, 0.682);
+const float3 LAVANDER_LAB = float3(54.38, 8.84, -25.71);
+const float3 EVERGREEN = float3(0.322, 0.423, 0.247);
+const float3 EVERGREEN_LAB = float3(42.03, -15.80, 22.93);
+const float3 STEEL_BLUE = float3(0.341, 0.467, 0.603);
+const float3 STEEL_BLUE_LAB = float3(48.82, -5.11, -23.08);
+const float3 CLASSIC_LIGHT_SKIN = float3(0.769, 0.557, 0.494);
+const float3 CLASSIC_LIGHT_SKIN_LAB = float3(65.10, 18.14, 18.68);
+const float3 CLASSIC_DARK_SKIN = float3(0.439, 0.302, 0.247);
+const float3 CLASSIC_DARK_SKIN_LAB = float3(36.13, 14.15, 15.78);
+
+// Included from: ../space/scale.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: scale a 2D space variable
+use: scale(<float2> st, <float2|float> scale_factor [, <float2> center])
+options:
+    - CENTER_2D
+    - CENTER_3D
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 scale(in float st, in float s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float st, in float s) {
+    return scale(st,  s, float2(0.5));
+}
+
+float2 scale(in float2 st, in float2 s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float2 st, in float s, in float2 center) { return scale(st, float2(s), center); }
+float2 scale(in float2 st, in float2 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float2 scale(in float2 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float3 s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float3 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+// For tiles
+float4 scale(in float4 st, float s) { return float4(scale(st.xy, s), st.zw); }
+float4 scale(in float4 st, float2 s) { return float4(scale(st.xy, s), st.zw); }
+
+// End include: ../space/scale.glsl
+// Included from: ../color/palette/macbeth.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    MacBeth values from:
+        - http://en.wikipedia.org/wiki/ColorChecker
+        - http://kurtmunger.com/color_checkerid277.html
+        - http://www.rags-int-inc.com/phototechstuff/macbethtarget/
+        - https://babelcolor.com/index_htm_files/RGB%20Coordinates%20of%20the%20Macbeth%20ColorChecker.pdf
+use:
+    - <float3> macbeth (<int> index)
+    - <float3> macbethXYZ (<int> index)
+    - <float3> macbethLAB (<int> index)
+    - <float3> macbethLCH (<int> index)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_colorChecker.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// Dark skin (3 YR 3.7/3.2)
+
+// Light skin (2.2 YR 6.47/4.1)
+
+// Blue sky	(4.3 PB 4.95/5.5)
+
+// Foliage		(6.7 GY 4.2/4.1)
+
+// Blue flower	(9.7 PB 5.47/6.7)
+
+// Bluish green	(2.5 BG 7/6)
+
+// Orange		(5 YR 6/11)
+
+// Purplish blue	(7.5 PB 4/10.7)
+
+// Moderate red	(2.5 R 5/10)
+
+// Purple		(5 P 3/7)
+
+// Yellow green	(5 GY 7.1/9.1)
+
+// Orange Yellow	(10 YR 7/10.5)
+
+// Blue	(7.5 PB 2.9/12.7)
+
+// Green (0.25 G 5.4/9.6)
+
+// Red (5 R 4/12)
+
+// Yellow (5 Y 8/11.1)
+
+// Magenta (2.5 RP 5/12)
+
+// Cyan (5 B 5/8)
+
+// White (N 9.5/)
+
+// Neutral 8 (N 8/)
+
+// Neutral 6.5	(N 6.5/)
+
+// Neutral 5 (N 5/)
+
+// Neutral 3.5	(N 3.5/)
+
+// Black (N 2/)
+
+float3 macbeth (const int index) {
+    float3 rgb[24];
+    rgb[0] = DARK_SKIN;
+    rgb[1] = LIGHT_SKIN;
+    rgb[2] = BLUE_SKY;
+    rgb[3] = FOLIAGE;
+    rgb[4] = BLUE_FLOWER;
+    rgb[5] = BLUISH_GREEN;
+    rgb[6] = ORANGE;
+    rgb[7] = PURPLISH_BLUE;
+    rgb[8] = MODERATE_RED;
+    rgb[9] = PURPLE;
+    rgb[10] = YELLOW_GREEN;
+    rgb[11] = ORANGE_YELLOW;
+    rgb[12] = BLUE;
+    rgb[13] = GREEN;
+    rgb[14] = RED;
+    rgb[15] = YELLOW;
+    rgb[16] = MAGENTA;
+    rgb[17] = CYAN;
+    rgb[18] = WHITE;
+    rgb[19] = NEUTRAL_80;
+    rgb[20] = NEUTRAL_65;
+    rgb[21] = NEUTRAL_50;
+    rgb[22] = NEUTRAL_35;
+    rgb[23] = BLACK;
+
+    return rgb[index];
+}
+
+float3 macbethXYZ (const int index) {
+    float3 xyz[24];
+    xyz[0] = DARK_SKIN_XYZ;
+    xyz[1] = LIGHT_SKIN_XYZ;
+    xyz[2] = BLUE_SKY_XYZ;
+    xyz[3] = FOLIAGE_XYZ;
+    xyz[4] = BLUE_FLOWER_XYZ;
+    xyz[5] = BLUISH_GREEN_XYZ;
+    xyz[6] = ORANGE_XYZ;
+    xyz[7] = PURPLISH_BLUE_XYZ;
+    xyz[8] = MODERATE_RED_XYZ;
+    xyz[9] = PURPLE_XYZ;
+    xyz[10] = YELLOW_GREEN_XYZ;
+    xyz[11] = ORANGE_YELLOW_XYZ;
+    xyz[12] = BLUE_XYZ;
+    xyz[13] = GREEN_XYZ;
+    xyz[14] = RED_XYZ;
+    xyz[15] = YELLOW_XYZ;
+    xyz[16] = MAGENTA_XYZ;
+    xyz[17] = CYAN_XYZ;
+    xyz[18] = WHITE_XYZ;
+    xyz[19] = NEUTRAL_80_XYZ;
+    xyz[20] = NEUTRAL_65_XYZ;
+    xyz[21] = NEUTRAL_50_XYZ;
+    xyz[22] = NEUTRAL_35_XYZ;
+    xyz[23] = BLACK_XYZ;
+
+    return xyz[index];
+}
+
+float3 macbethLAB (const int index) {
+    float3 lab[24];
+    lab[0] = DARK_SKIN_LAB;
+    lab[1] = LIGHT_SKIN_LAB;
+    lab[2] = BLUE_SKY_LAB;
+    lab[3] = FOLIAGE_LAB;
+    lab[4] = BLUE_FLOWER_LAB;
+    lab[5] = BLUISH_GREEN_LAB;
+    lab[6] = ORANGE_LAB;
+    lab[7] = PURPLISH_BLUE_LAB;
+    lab[8] = MODERATE_RED_LAB;
+    lab[9] = PURPLE_LAB;
+    lab[10] = YELLOW_GREEN_LAB;
+    lab[11] = ORANGE_YELLOW_LAB;
+    lab[12] = BLUE_LAB;
+    lab[13] = GREEN_LAB;
+    lab[14] = RED_LAB;
+    lab[15] = YELLOW_LAB;
+    lab[16] = MAGENTA_LAB;
+    lab[17] = CYAN_LAB;
+    lab[18] = WHITE_LAB;
+    lab[19] = NEUTRAL_80_LAB;
+    lab[20] = NEUTRAL_65_LAB;
+    lab[21] = NEUTRAL_50_LAB;
+    lab[22] = NEUTRAL_35_LAB;
+    lab[23] = BLACK_LAB;
+
+    return lab[index];
+}
+
+float3 macbethLCH (const int index) {
+    float3 lch[24];
+    lch[0] = DARK_SKIN_LCH;
+    lch[1] = LIGHT_SKIN_LCH;
+    lch[2] = BLUE_SKY_LCH;
+    lch[3] = FOLIAGE_LCH;
+    lch[4] = BLUE_FLOWER_LCH;
+    lch[5] = BLUISH_GREEN_LCH;
+    lch[6] = ORANGE_LCH;
+    lch[7] = PURPLISH_BLUE_LCH;
+    lch[8] = MODERATE_RED_LCH;
+    lch[9] = PURPLE_LCH;
+    lch[10] = YELLOW_GREEN_LCH;
+    lch[11] = ORANGE_YELLOW_LCH;
+    lch[12] = BLUE_LCH;
+    lch[13] = GREEN_LCH;
+    lch[14] = RED_LCH;
+    lch[15] = YELLOW_LCH;
+    lch[16] = MAGENTA_LCH;
+    lch[17] = CYAN_LCH;
+    lch[18] = WHITE_LCH;
+    lch[19] = NEUTRAL_80_LCH;
+    lch[20] = NEUTRAL_65_LCH;
+    lch[21] = NEUTRAL_50_LCH;
+    lch[22] = NEUTRAL_35_LCH;
+    lch[23] = BLACK_LCH;
+
+    return lch[index];
+}
+
+float3 macbethXYY (const int index) {
+    float3 xyy[24];
+    xyy[0] = DARK_SKIN_XYY;
+    xyy[1] = LIGHT_SKIN_XYY;
+    xyy[2] = BLUE_SKY_XYY;
+    xyy[3] = FOLIAGE_XYY;
+    xyy[4] = BLUE_FLOWER_XYY;
+    xyy[5] = BLUISH_GREEN_XYY;
+    xyy[6] = ORANGE_XYY;
+    xyy[7] = PURPLISH_BLUE_XYY;
+    xyy[8] = MODERATE_RED_XYY;
+    xyy[9] = PURPLE_XYY;
+    xyy[10] = YELLOW_GREEN_XYY;
+    xyy[11] = ORANGE_YELLOW_XYY;
+    xyy[12] = BLUE_XYY;
+    xyy[13] = GREEN_XYY;
+    xyy[14] = RED_XYY;
+    xyy[15] = YELLOW_XYY;
+    xyy[16] = MAGENTA_XYY;
+    xyy[17] = CYAN_XYY;
+    xyy[18] = WHITE_XYY;
+    xyy[19] = NEUTRAL_80_XYY;
+    xyy[20] = NEUTRAL_65_XYY;
+    xyy[21] = NEUTRAL_50_XYY;
+    xyy[22] = NEUTRAL_35_XYY;
+    xyy[23] = BLACK_XYY;
+
+    return xyy[index];
+}
+
+// End include: ../color/palette/macbeth.glsl
+// Included from: ../color/palette/spyder.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    SpyderChecker values from:
+    - https://www.northlight-images.co.uk/datacolor-spydercheckr-colour-test-card-review/
+    - https://www.bartneck.de/2017/10/24/patch-color-definitions-for-datacolor-spydercheckr-48/
+use:
+    - <float3> spyder (<int> index)
+    - <float3> spyderA (<int> index)
+    - <float3> spyderB (<int> index)
+    - <float3> spyderLAB (<int> index)
+    - <float3> spyderALAB (<int> index)
+    - <float3> spyderBLAB (<int> index)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_colorChecker.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// A1
+// 0.071, 0.107
+// sRGB: 210, 121, 117
+
+// A2
+// 0.071, 0.264
+// sRGB: 216 	179 	90
+
+// A3
+// 0.071, 0.421
+// sRGB: 127 	175 	120
+
+// A4
+// 0.071, 0.579
+// sRGB: 66 	157 	179
+
+// A5
+// 0.071, 0.736
+// sRGB: 116 	147 	194
+
+// A6
+// 0.071, 0.893
+// sRGB: 190 	121 	154
+
+// B1
+// 0.175, 0.107
+// sRGB: 218 	203 	201
+
+// B2
+// 0.175, 0.264
+// sRGB: 203 	205 	196
+
+// B3
+// 0.175, 0.421
+// sRGB: 206 	203 	208
+
+// B4
+// 0.175, 0.579
+// sRGB: 66 	57 	58
+
+// B5
+// 0.175, 0.736
+// sRGB: 54 	61 	56
+
+// B6
+// 0.175, 0.893
+// sRGB: 63 	60 	69
+
+// C1
+// 0.279, 0.107
+// sRGB: 237 	206 	186
+
+// C2
+// 0.279, 0.264
+// sRGB: 211 	175 	133
+
+// C3
+// 0.279, 0.421
+// sRGB: 193 	149 	91
+
+// C4
+// 0.279, 0.579
+// sRGB: 139 	93 	61
+
+// C5
+// 0.279, 0.736
+// sRGB: 74 	55 	46
+
+// C6
+// 0.279, 0.893
+// sRGB: 57 	54 	56
+
+// D1
+// 0.384, 0.107
+// sRGB: 241 	233 	229
+
+// D2
+// 0.384, 0.264
+// sRGB: 229 	222 	220
+
+// D3
+// 0.384, 0.421
+//sRGB 182 	178 	176
+
+// D4
+// 0.384, 0.579
+// sRGB: 139 	136 	135
+
+// D5
+// 0.384, 0.736
+// sRGB: 100 	99 	97
+
+// D6
+// 0.384, 0.893
+// sRGB: 63 	61 	62
+
+// E1
+// 0.616, 0.107
+// sRGB: 249, 242, 238
+
+// E2
+// 0.616, 0.264
+// sRGB: 202, 198, 195
+
+// E3
+// 0.616, 0.421
+// sRGB: 161, 157, 154
+
+// E4
+// 0.616, 0.579
+// sRGB: 122, 118, 116
+
+// E5
+// 0.616, 0.736
+// sRGB: 80, 80, 78
+
+// E6
+// 0.616, 0.893
+// sRGB: 43, 41, 43
+
+// F1
+// 0.721, 0.107
+// sRGB: 0, 127, 159
+
+// F2
+//  0.721, 0.264
+// sRGB: 192, 75, 145
+
+// F3
+// 0.721, 0.421
+// sRGB: 245, 205, 0
+
+// F4
+// 0.721, 0.579
+// sRGB: 186, 26, 51
+
+// F5
+// 0.721, 0.736
+// sRGB: 57, 146, 64
+
+// F6
+// 0.721, 0.893
+// sRGB: 25, 55, 135
+
+// G1
+// 0.825, 0.107
+// sRGB: 222, 118, 32
+
+// G2
+// 0.825, 0.26
+// sRGB: 58, 89, 160
+
+// G3
+// 0.825, 0.421
+// sRGB: 195, 79, 95
+
+// G4
+// 0.825, 0.57
+// sRGB: 83, 58, 106
+
+// G5
+// 0.825, 0.73
+// sRGB: 157, 188, 54
+
+// G6
+// 0.825, 0.893
+// sRGB: 238, 158, 25
+
+// H1
+// 0.929, 0.107
+// sRGB: 98, 187, 166
+
+// H2
+// 0.929, 0.264
+// sRGB: 126, 125, 174
+
+// H3
+// 0.929, 0.421
+// sRGB: 82, 106, 60
+
+// H4
+// 0.929, 0.579
+// sRGB: 87, 120, 155
+
+// H5
+// 0.929, 0.736
+// sRGB: 197, 145, 125
+
+// H6
+// 0.929, 0.893
+// sRGB: 112, 76, 60
+
+float3 spyder (const int index) {
+    float3 colors[48];
+    colors[0] = LOW_SAT_RED;
+    colors[1] = LOW_SAT_YELLOW;
+    colors[2] = LOW_SAT_GREEN;
+    colors[3] = LOW_SAT_CYAN;
+    colors[4] = LOW_SAT_BLUE;
+    colors[5] = LOW_SAT_MAGENTA;
+
+    colors[6] = RED_TINT_10;
+    colors[7] = GREEN_TINT_10;
+    colors[8] = BLUE_TINT_10;
+    colors[9] = RED_TONE_90;
+    colors[10] = GREEN_TONE_90;
+    colors[11] = BLUE_TONE_90;
+
+    colors[12] = LIGHTEST_SKIN;
+    colors[13] = LIGHTER_SKIN;
+    colors[14] = MODERATE_SKIN;
+    colors[15] = MEDIUM_SKIN;
+    colors[16] = DEEP_SKIN;
+    colors[17] = GRAY_95;
+
+    colors[18] = GRAY_05;
+    colors[19] = GRAY_10;
+    colors[20] = GRAY_30;
+    colors[21] = GRAY_50;
+    colors[22] = GRAY_70;
+    colors[23] = GRAY_90;
+
+    colors[24] = AQUA;
+    colors[25] = LAVANDER;
+    colors[26] = EVERGREEN;
+    colors[27] = STEEL_BLUE;
+    colors[28] = CLASSIC_LIGHT_SKIN;
+    colors[29] = CLASSIC_DARK_SKIN;
+
+    colors[30] = PRIMARY_ORANGE;
+    colors[31] = BLUEPRINT;
+    colors[32] = PINK;
+    colors[33] = VIOLET;
+    colors[34] = APPLE_GREEN;
+    colors[35] = SUNFLOWER;
+
+    colors[36] = PRIMARY_CYAN;
+    colors[37] = PRIMARY_MAGENTA;
+    colors[38] = PRIMARY_YELLOW;
+    colors[39] = PRIMARY_RED;
+    colors[40] = PRIMARY_GREEN;
+    colors[41] = PRIMARY_BLUE;
+
+    colors[42] = CARD_WHITE;
+    colors[43] = GRAY_20;
+    colors[44] = GRAY_40;
+    colors[45] = GRAY_60;
+    colors[46] = GRAY_80;
+    colors[47] = CARD_BLACK;
+
+    return colors[index];
+}
+
+float3 spyderLAB (const int index) {
+    float3 colors[48];
+    colors[0] = LOW_SAT_RED_LAB;
+    colors[1] = LOW_SAT_YELLOW_LAB;
+    colors[2] = LOW_SAT_GREEN_LAB;
+    colors[3] = LOW_SAT_CYAN_LAB;
+    colors[4] = LOW_SAT_BLUE_LAB;
+    colors[5] = LOW_SAT_MAGENTA_LAB;
+
+    colors[6] = RED_TINT_10_LAB;
+    colors[7] = GREEN_TINT_10_LAB;
+    colors[8] = BLUE_TINT_10_LAB;
+    colors[9] = RED_TONE_90_LAB;
+    colors[10] = GREEN_TONE_90_LAB;
+    colors[11] = BLUE_TONE_90_LAB;
+
+    colors[12] = LIGHTEST_SKIN_LAB;
+    colors[13] = LIGHTER_SKIN_LAB;
+    colors[14] = MODERATE_SKIN_LAB;
+    colors[15] = MEDIUM_SKIN_LAB;
+    colors[16] = DEEP_SKIN_LAB;
+    colors[17] = GRAY_95_LAB;
+
+    colors[18] = GRAY_05_LAB;
+    colors[19] = GRAY_10_LAB;
+    colors[20] = GRAY_30_LAB;
+    colors[21] = GRAY_50_LAB;
+    colors[22] = GRAY_70_LAB;
+    colors[23] = GRAY_90_LAB;
+
+    colors[24] = AQUA_LAB;
+    colors[25] = LAVANDER_LAB;
+    colors[26] = EVERGREEN_LAB;
+    colors[27] = STEEL_BLUE_LAB;
+    colors[28] = CLASSIC_LIGHT_SKIN_LAB;
+    colors[29] = CLASSIC_DARK_SKIN_LAB;
+
+    colors[30] = PRIMARY_ORANGE_LAB;
+    colors[31] = BLUEPRINT_LAB;
+    colors[32] = PINK_LAB;
+    colors[33] = VIOLET_LAB;
+    colors[34] = APPLE_GREEN_LAB;
+    colors[35] = SUNFLOWER_LAB;
+
+    colors[36] = PRIMARY_CYAN_LAB;
+    colors[37] = PRIMARY_MAGENTA_LAB;
+    colors[38] = PRIMARY_YELLOW_LAB;
+    colors[39] = PRIMARY_RED_LAB;
+    colors[40] = PRIMARY_GREEN_LAB;
+    colors[41] = PRIMARY_BLUE_LAB;
+
+    colors[42] = CARD_WHITE_LAB;
+    colors[43] = GRAY_20_LAB;
+    colors[44] = GRAY_40_LAB;
+    colors[45] = GRAY_60_LAB;
+    colors[46] = GRAY_80_LAB;
+    colors[47] = CARD_BLACK_LAB;
+
+    return colors[index];
+}
+
+float3 spyderA (const int index) { return spyder(index);}
+float3 spyderB (const int index) { return spyder(index + 24);}
+float3 spyderALAB (const int index) { return spyderLAB(index);}
+float3 spyderBLAB (const int index) { return spyderLAB(index + 24);}
+
+// End include: ../color/palette/spyder.glsl
+// Included from: ../sdf/crossSDF.glsl
+// Included from: rectSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a rectangular SDF
+use:
+    - rectSDF(<float2> st [, <float2|float> size])
+    - rectSDF(<float2> st [, <float2|float> size, float radius])
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rectSDF(float2 p, float2 b, float r) {
+    float2 d = abs(p - 0.5) * 4.2 - b + float2(r);
+    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - r;
+}
+
+float rectSDF(float2 p, float b, float r) {
+    return rectSDF(p, float2(b), r);
+}
+
+float rectSDF(in float2 st, in float2 s) {
+        st = st * 2.0 - 1.0;
+    return max( abs(st.x / s.x),
+                abs(st.y / s.y) );
+}
+
+float rectSDF(in float2 st, in float s) {
+    return rectSDF(st, float2(s) );
+}
+
+float rectSDF(in float2 st) {
+    return rectSDF(st, float2(1.0));
+}
+
+// End include: rectSDF.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a cross-shaped SDF
+use: crossSDF(<float2> st, size s)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float crossSDF(in float2 st, in float s) {
+    float2 size = float2(.25, s);
+    return min(rectSDF(st.xy, size.xy),
+               rectSDF(st.xy, size.yx));
+}
+
+// End include: ../sdf/crossSDF.glsl
+// Included from: rect.glsl
+
+// Already included or not found: ../sdf/rectSDF.glsl
+
+// Included from: fill.glsl
+// Included from: ../math/aastep.glsl
+/*
+contributors: Matt DesLauriers
+description: Performs a smoothstep using standard derivatives for anti-aliased edges at any level of magnification. From https://github.com/glslify/glsl-aastep
+use: aastep(<float> threshold, <float> value)
+option:
+    AA_EDGE: in the absence of derivatives you can specify the antialiasing factor
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/draw/aastep.frag
+*/
+
+float aastep(float threshold, float value) {
+    return step(threshold, value);
+}
+// End include: ../math/aastep.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Fill a SDF. From PixelSpiritDeck https://github.com/patriciogonzalezvivo/PixelSpiritDeck
+use: fill(<float> sdf, <float> size [, <float> edge])
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float fill(float x, float size, float edge) {
+    return 1.0 - smoothstep(size - edge, size + edge, x);
+}
+
+float fill(float x, float size) {
+    return 1.0 - aastep(size, x);
+}
+
+// End include: fill.glsl
+// Included from: stroke.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Fill a stroke in a SDF. From PixelSpiritDeck https://github.com/patriciogonzalezvivo/PixelSpiritDeck
+use: stroke(<float> sdf, <float> size, <float> width [, <float> edge])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// Already included or not found: ../math/aastep.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+
+float stroke(float x, float size, float w) {
+    float d = aastep(size, x + w * 0.5) - aastep(size, x - w * 0.5);
+    return saturate(d);
+}
+
+float stroke(float x, float size, float w, float edge) {
+    float d = smoothstep(size - edge, size + edge, x + w * 0.5) - smoothstep(size - edge, size + edge, x - w * 0.5);
+    return saturate(d);
+}
+
+// End include: stroke.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Draw a rectangel filled or not.
+use: rect(<float2> st, <float2> size [, <float> width])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rect(float2 st, float2 size, float strokeWidth) {
+    return stroke(rectSDF(st, size), 1.0, strokeWidth);
+}
+
+float rect(float2 st, float size, float strokeWidth) {
+    return stroke(rectSDF(st, float2(size)), 1.0, strokeWidth);
+}
+
+float rect(float2 st, float2 size) {
+    return fill(rectSDF(st, size), 1.0);
+}
+
+float rect(float2 st, float size) {
+    return fill(rectSDF(st, float2(size)), 1.0);
+}
+
+// End include: rect.glsl
+// Already included or not found: stroke.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Draw a color checker (Macbeth or Spyder)
+use:
+    - colorChecker(<float2> uv)
+    - colorCheckerMacbeth(<float2> uv)
+    - colorCheckerSpyder(<float2> uv)
+options:
+    - COLORCHECKER_FNC: function to use to draw the color checker
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_colorChecker.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 colorCheckerTile(float2 uv) {
+    float2 st = scale(uv, float2(1.0,1.5)) * float2(6.0, 4.0);
+    return float4(fract(st), floor(st));
+}
+
+float4 colorCheckerMacbeth (float2 uv) {
+    float4 t = colorCheckerTile(float2(uv.x, 1.0-uv.y));
+    int index = 6 * int(t.w) + int(t.z);
+    float3 color = macbeth(index) *
+                rect(t.xy, 0.8) +
+                fill(crossSDF(uv, 2.), .015) +
+                saturate(
+                    stroke(rectSDF(uv, float2(1.015, 0.68)), 1., 0.01) -
+                    rect(uv, float2(.966, 1.)) - rect(uv, float2(1.1, .63))
+                );
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(saturate(color) * alpha, alpha);
+}
+
+float4 colorCheckerMacbethXYZ(float2 uv) {
+    float4 t = colorCheckerTile(float2(uv.x, 1.0-uv.y));
+    int index = 6 * int(t.w) + int(t.z);
+    float3 xyz = macbethXYZ(index) *
+                rect(t.xy, 0.8);
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(xyz * alpha, alpha);
+}
+
+float4 colorCheckerMacbethLAB(float2 uv) {
+    float4 t = colorCheckerTile(float2(uv.x, 1.0-uv.y));
+    int index = 6 * int(t.w) + int(t.z);
+    float3 lab = macbethLAB(index) *
+                rect(t.xy, 0.8);
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(lab * alpha, alpha);
+}
+
+float4 colorCheckerMacbethLCH(float2 uv) {
+    float4 t = colorCheckerTile(float2(uv.x, 1.0-uv.y));
+    int index = 6 * int(t.w) + int(t.z);
+    float3 lch = macbethLCH(index) *
+                rect(t.xy, 0.8);
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(lch * alpha, alpha);
+}
+
+float4 colorCheckerMacbethXYY(float2 uv) {
+    float4 t = colorCheckerTile(float2(uv.x, 1.0-uv.y));
+    int index = 6 * int(t.w) + int(t.z);
+    float3 xyY = macbethXYY(index) *
+        rect(t.xy, 0.8);
+    float alpha = saturate(rect(uv, float2(1.03,0.69)));
+    return float4(xyY, alpha);
+}
+
+float4 colorCheckerSpyderA(float2 uv) {
+    float4 t = colorCheckerTile(uv);
+
+    int index = 6 * int(t.w) + int(t.z);
+    float3 color = spyderA(index) *
+                rect(t.xy, 0.8) +
+                fill(crossSDF(uv, 2.), .015) +
+                saturate(
+                    stroke(rectSDF(uv, float2(1.015, 0.68)), 1., 0.01) -
+                    rect(uv, float2(.966, 1.)) - rect(uv, float2(1.1, .63))
+                );
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(saturate(color) * alpha, alpha);
+}
+
+float4 colorCheckerSpyderALAB(float2 uv) {
+    float4 t = colorCheckerTile(uv);
+    int index = 6 * int(t.w) + int(t.z);
+    float3 color = spyderALAB(index) *
+                rect(t.xy, 0.8);
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(color * alpha, alpha);
+}
+
+float4 colorCheckerSpyderB(float2 uv) {
+    float4 t = colorCheckerTile(float2(uv.x, 1.0-uv.y));
+    int index = 6 * int(t.w) + int(t.z);
+    float3 color = spyderB(index) *
+                rect(t.xy, 0.8) +
+                fill(crossSDF(uv, 2.), .015) +
+                saturate(
+                    stroke(rectSDF(uv, float2(1.015, 0.68)), 1., 0.01) -
+                    rect(uv, float2(.966, 1.)) - rect(uv, float2(1.1, .63))
+                );
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(saturate(color) * alpha, alpha);
+}
+
+float4 colorCheckerSpyderBLAB(float2 uv) {
+    float4 t = colorCheckerTile(float2(uv.x, 1.0-uv.y));
+    int index = 6 * int(t.w) + int(t.z);
+    float3 color = spyderBLAB(index) *
+                rect(t.xy, 0.8);
+    float alpha = rect(uv, float2(1.03,0.69));
+    return float4(color * alpha, alpha);
+}
+
+float4 colorCheckerSpyder(float2 uv) { return colorCheckerSpyderB(uv); }
+float4 colorChecker (float2 uv){ return COLORCHECKER_FNC(uv); }

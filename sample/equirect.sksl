@@ -1,0 +1,273 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float4 RANDOM_SCALE = float4(443.897, 441.423, .0973, .1099);
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../space/xyz2equirect.glsl
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 3D vector to equirect 2D projection
+use: <float2> xyz2equirect(<float2> d)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 xyz2equirect(float3 d) {
+    return float2(atan(d.z, d.x) + PI, acos(-d.y)) / float2(2.0 * PI, PI);
+}
+// End include: ../space/xyz2equirect.glsl
+// Included from: ../generative/random.glsl
+/*
+contributors: ["Patricio Gonzalez Vivo", "David Hoskins", "Inigo Quilez"]
+description: Pass a value and get some random normalize value between 0 and 1
+use: float random[2|3](<float|float2|float3> value)
+options:
+    - RANDOM_HIGHER_RANGE: for working with a range over 0 and 1
+    - RANDOM_SINLESS: Use sin-less random, which tolerates bigger values before producing pattern. From https://www.shadertoy.com/view/4djSRW
+    - RANDOM_SCALE: by default this scale if for number with a big range. For producing good random between 0 and 1 use bigger range
+examples:
+    - /shaders/generative_random.frag
+license:
+    - MIT License (MIT) Copyright 2014, David Hoskins
+*/
+
+float random(in float x) {
+    return fract(sin(x) * 43758.5453);
+}
+
+float random(in float2 st) {
+    return fract(sin(dot(st.xy, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float random(in float3 pos) {
+    return fract(sin(dot(pos.xyz, float3(70.9898, 78.233, 32.4355))) * 43758.5453123);
+}
+
+float random(in float4 pos) {
+    float dot_product = dot(pos, float4(12.9898,78.233,45.164,94.673));
+    return fract(sin(dot_product) * 43758.5453);
+}
+
+float2 random2(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float2 p) {
+    float3 p3 = fract(p.xyx * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float3 p3) {
+    p3 = fract(p3 * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float3 random3(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yxz + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float3 p) {
+    p = fract(p * RANDOM_SCALE.xyz);
+    p += dot(p, p.yxz + 19.19);
+    return fract((p.xxy + p.yzz) * p.zyx);
+}
+
+float4 random4(float p) {
+    float4 p4 = fract(p * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float2 p) {
+    float4 p4 = fract(p.xyxy * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float3 p) {
+    float4 p4 = fract(p.xyzx * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float4 p4) {
+    p4 = fract(p4  * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+// End include: ../generative/random.glsl
+// Included from: ../generative/srandom.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Signed Random
+use: srandomX(<float2|float3> x)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float srandom(in float x) {
+  return -1. + 2. * fract(sin(x) * 43758.5453);
+}
+
+float srandom(in float2 st) {
+  return -1. + 2. * fract(sin(dot(st.xy, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float srandom(in float3 pos) {
+  return -1. + 2. * fract(sin(dot(pos.xyz, float3(70.9898, 78.233, 32.4355))) * 43758.5453123);
+}
+
+float srandom(in float4 pos) {
+    float dot_product = dot(pos, float4(12.9898,78.233,45.164,94.673));
+    return -1. + 2. * fract(sin(dot_product) * 43758.5453);
+}
+
+float2 srandom2(in float2 st) {
+    const float2 k = float2(.3183099, .3678794);
+    st = st * k + k.yx;
+    return -1. + 2. * fract(16. * k * fract(st.x * st.y * (st.x + st.y)));
+}
+
+float3 srandom3(in float3 p) {
+    p = float3( dot(p, float3(127.1, 311.7, 74.7)),
+            dot(p, float3(269.5, 183.3, 246.1)),
+            dot(p, float3(113.5, 271.9, 124.6)));
+    return -1. + 2. * fract(sin(p) * 43758.5453123);
+}
+
+float2 srandom2(in float2 p, const in float tileLength) {
+    p = mod(p, float2(tileLength));
+    return srandom2(p);
+}
+
+float3 srandom3(in float3 p, const in float tileLength) {
+    p = mod(p, float3(tileLength));
+    return srandom3(p);
+}
+
+// End include: ../generative/srandom.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+// Included from: ../color/space/linear2gamma.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from linear to gamma color space.
+use: linear2gamma(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 linear2gamma(const in float3 v) {
+    // assume gamma 2.0
+    return sqrt(v);
+}
+
+float4 linear2gamma(const in float4 v) {
+    return float4(linear2gamma(v.rgb), v.a);
+}
+
+float linear2gamma(const in float v) {
+    // assume gamma 2.0
+    return sqrt(v);
+}
+
+// End include: ../color/space/linear2gamma.glsl
+// Included from: ../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from gamma to linear color space.
+use: gamma2linear(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gamma2linear(const in float v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float3 gamma2linear(const in float3 v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float4 gamma2linear(const in float4 v) {
+    return float4(gamma2linear(v.rgb), v.a);
+}
+
+// End include: ../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample an equirect texture as it was a cubemap
+use: sampleEquirect(<SAMPLER_TYPE> texture, <float3> dir)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLEEQUIRECT_ITERATIONS: null
+    - SAMPLEEQUIRECT_FLIP_Y
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleEquirect(SAMPLER_TYPE tex, float3 dir) {
+    float2 st = xyz2equirect(dir);
+    return SAMPLER_FNC(tex, st);
+}
+
+float4 sampleEquirect(SAMPLER_TYPE tex, float3 dir, float lod) {
+
+
+    dir += srandom3( dir ) * 0.01 * lod;
+    float2 st = xyz2equirect(dir);
+    return SAMPLER_FNC(tex, st);
+
+}

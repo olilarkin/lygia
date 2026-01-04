@@ -1,0 +1,16 @@
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a octahedron
+use: <float> octahedronSDF(<float3> p, <float> s)
+options:
+    OCTAHEDRON_EXACT_DISTANCE
+
+*/
+
+float octahedronSDF(float3 p, float s) {
+    p = abs(p);
+    float m = p.x + p.y + p.z - s;
+
+    // bound, not exact
+    return m*0.57735027;
+}

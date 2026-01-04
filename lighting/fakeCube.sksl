@@ -1,0 +1,130 @@
+const float SAMPLER_TYPE = sampler2D;
+const float4 SAMPLETRIPLANAR_TYPE = float4;
+const float FAKECUBE_LIGHT_AMOUNT = 0.005;
+
+// Included from: ../math/powFast.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: fast approximation to pow()
+use: <float> powFast(<float> x, <float> exp)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float powFast(const in float a, const in float b) { return a / ((1. - b) * a + b); }
+
+// End include: ../math/powFast.glsl
+// Included from: ../sample/triplanar.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: triplanar mapping
+use: <float4> sample2DCube(in <SAMPLER_TYPE> lut, in <float3> xyz)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLETRIPLANAR_TYPE: optional depending the target version of GLSL (float4 or float3)
+    - SAMPLETRIPLANAR_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+SAMPLETRIPLANAR_TYPE sampleTriplanar(SAMPLER_TYPE tex, in float3 d) {
+    SAMPLETRIPLANAR_TYPE colx = SAMPLETRIPLANAR_FNC(tex, d.yz);
+    SAMPLETRIPLANAR_TYPE coly = SAMPLETRIPLANAR_FNC(tex, d.zx);
+    SAMPLETRIPLANAR_TYPE colz = SAMPLETRIPLANAR_FNC(tex, d.xy);
+
+    float3 n = d*d;
+    return (colx*n.x + coly*n.y + colz*n.z)/(n.x+n.y+n.z);
+}
+
+// iq's cubemap function
+SAMPLETRIPLANAR_TYPE sampleTriplanar(SAMPLER_TYPE tex, in float3 d, in float s) {
+    SAMPLETRIPLANAR_TYPE colx = SAMPLETRIPLANAR_FNC(tex, 0.5 + s*d.yz/d.x);
+    SAMPLETRIPLANAR_TYPE coly = SAMPLETRIPLANAR_FNC(tex, 0.5 + s*d.zx/d.y);
+    SAMPLETRIPLANAR_TYPE colz = SAMPLETRIPLANAR_FNC(tex, 0.5 + s*d.xy/d.z);
+
+    float3 n = d*d;
+    return (colx*n.x + coly*n.y + colz*n.z)/(n.x+n.y+n.z);
+}
+// End include: ../sample/triplanar.glsl
+// Included from: material/shininess.glsl
+// Included from: ../toShininess.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convertes from PBR roughness/metallic to a shininess factor (typaclly use on diffuse/specular/ambient workflow)
+use: float toShininess(<float> roughness, <float> metallic)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toShininess(const in float roughness, const in float metallic) {
+    float s = .95 - roughness * 0.5;
+    s *= s;
+    s *= s;
+    return s * (80.0 + 160.0 * (1.0-metallic));
+}
+// End include: ../toShininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material shininess property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialShininess()
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialShininess() {
+    float shininess = 15.0;
+
+    return shininess;
+}
+
+// End include: material/shininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Creates a fake cube and returns the value giving a normal direction
+use: <float3> fakeCube(<float3> _normal [, <float> _shininnes])
+options:
+    - FAKECUBE_LIGHT_AMOUNT: amount of light to fake
+    - FAKECUBE_ONLYXWALL: only the x wall is lit
+    - FAKECUBE_ONLYYWALL: only the y wall is lit
+    - FAKECUBE_ONLYZWALL: only the z wall is lit
+    - FAKECUBE_NOFLOOR: removes the floor from the fake cube
+    - FAKECUBE_NOROOF: removes the floor from the fake cube
+    - FAKECUBE_NOXWALL: removes the x wall from the fake cube
+    - FAKECUBE_NONXWALL: removes the -x wall from the fake cube
+    - FAKECUBE_NOZWALL: removes the z wall from the fake cube
+    - FAKECUBE_NOMZWALL: removes the -z wall from the fake cube
+    - FAKECUBE_TEXTURE2D: function to sample the fake cube
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 fakeCube(const in float3 _normal, const in float _shininnes) {
+
+    float3 rAbs = abs(_normal);
+    return float3( powFast(max(max(rAbs.x, rAbs.y), rAbs.z) + FAKECUBE_LIGHT_AMOUNT, _shininnes)
+
+    );
+
+}
+
+float3 fakeCube(const in float3 _normal) {
+    return fakeCube(_normal, materialShininess() );
+}

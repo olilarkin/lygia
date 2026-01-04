@@ -1,0 +1,68 @@
+const float HIGHP = highp;
+const float DITHER_VLACHOS_COORD = sk_FragCoord.xy;
+const float DITHER_VLACHOS_PRECISION = 256;
+
+// Included from: ../../math/decimate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: decimate a value with an specific precision
+use: <float|float2|float3|float4> decimate(<float|float2|float3|float4> value, <float|float2|float3|float4> precision)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float decimate(float v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float2 p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float3 p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float4 p){ return floor(v*p)/p; }
+// End include: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Vlachos 2016, "Advanced VR Rendering" http://alex.vlachos.com/graphics/Alex_Vlachos_Advanced_VR_Rendering_GDC2015.pdf'
+use: <float4|float3|float> ditherVlachos(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_VLACHOS_TIME
+    - DITHER_VLACHOS_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherVlachos(float b, float2 st) {
+    HIGHP float noise = dot(float2(171.0, 231.0), st);
+    noise = fract(noise / 71.0);
+    noise = (noise * 2.0) - 1.0;
+    return b + (noise / 255.0);
+}
+
+float3 ditherVlachos(float2 st) {
+    HIGHP float3 noise = float3(dot(float2(171.0, 231.0), st));
+    noise = fract(noise / float3(103.0, 71.0, 97.0));
+    return noise;
+}
+
+float3 ditherVlachos(const in float3 color, const in float2 st, const int pres) {
+    // return color + ditherVlachos(st) / 255.0;
+
+    float d = float(pres);
+    float3 ditherPattern = ditherVlachos(st);
+    return decimate(color + ditherPattern / d, d);
+}
+float3 ditherVlachos(const in float3 color, const in float2 xy) {
+    return ditherVlachos(color, xy, DITHER_VLACHOS_PRECISION);
+}
+
+float4 ditherVlachos(float4 color, float2 st) { return float4(ditherVlachos(color.rgb, st), color.a);}
+
+float ditherVlachos(float val) { return ditherVlachos(val, DITHER_VLACHOS_COORD);}
+float3 ditherVlachos(float3 color) { return ditherVlachos(color, DITHER_VLACHOS_COORD);}
+float4 ditherVlachos(float4 color) { return float4(ditherVlachos(color.rgb), color.a);}

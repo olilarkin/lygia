@@ -1,0 +1,166 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float CAMERA_PROJECTION_MATRIX = u_projectionMatrix;
+const float INVERSE_CAMERA_PROJECTION_MATRIX = inverse(CAMERA_PROJECTION_MATRIX);
+const float SAMPLER_TYPE = sampler2D;
+const float VOLUMETRICLIGHTSCATTERING_FACTOR = 0.25;
+const float VOLUMETRICLIGHTSCATTERING_STEPS = 50;
+const float VOLUMETRICLIGHTSCATTERING_TYPE = float;
+const float CAMERA_POSITION = u_camera;
+const float CAMERA_NEAR_CLIP = u_cameraNearClip;
+const float CAMERA_FAR_CLIP = u_cameraFarClip;
+const float CAMERA_VIEW_MATRIX = u_viewMatrix;
+const float INVERSE_CAMERA_VIEW_MATRIX = inverse(CAMERA_VIEW_MATRIX);
+const float LIGHT_MATRIX = u_lightMatrix;
+const float LIGHT_POSITION = (LIGHT_MATRIX * float4(0.0,0.0,-1.0,1.0)).xyz;
+
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+// Included from: ../math/inverse.glsl
+/*
+contributors: Mikola Lysenko
+description: inverse matrixes
+use: <float|float2x2|float3x3|float4x4> inverse(in <float|float2x2|float3x3|float4x4> m)
+*/
+
+// End include: ../math/inverse.glsl
+// Included from: ../space/screen2viewPosition.glsl
+// Already included or not found: ../math/inverse.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: derive view surface position from screen coordinates and depth
+use: <float3> screen2viewPosition( const in <float2> screenPosition, const in <float> depth, const in <float> viewZ )
+options:
+    - CAMERA_PROJECTION_MATRIX: float4x4 matrix with camera projection
+    - INVERSE_CAMERA_PROJECTION_MATRIX: float4x4 matrix with the inverse camara projection
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 screen2viewPosition( const in float2 screenPosition, const in float depth, const in float viewZ ) {
+    float clipW = CAMERA_PROJECTION_MATRIX[2][3] * viewZ + CAMERA_PROJECTION_MATRIX[3][3];
+    float4 clipPosition = float4( ( float3(screenPosition, depth ) - 0.5 ) * 2.0, 1.0 ) * clipW;
+    return INVERSE_CAMERA_PROJECTION_MATRIX * clipPosition;
+}
+
+// End include: ../space/screen2viewPosition.glsl
+// Included from: ../space/depth2viewZ.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert camera depth to view depth. based on https://github.com/mrdoob/three.js/blob/master/src/renderers/shaders/ShaderChunk/packing.glsl.js
+use: <float> depth2viewZ( <float> depth [, <float> near, <float> far] )
+options:
+    - CAMERA_NEAR_CLIP
+    - CAMERA_FAR_CLIP
+    - CAMERA_ORTHOGRAPHIC_PROJECTION, if it's not present is consider a PERECPECTIVE camera
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float depth2viewZ( const in float depth, const in float near, const in float far ) {
+    // PERSPECCTIVE
+    return ( near * far ) / ( ( far - near ) * depth - far );
+}
+
+// End include: ../space/depth2viewZ.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: ScreenSpace Reflections
+use: <float> ssao(<SAMPLER_TYPE> texPosition, <SAMPLER_TYPE> texNormal, float2 <st> [, <float> radius, float <bias>])
+options:
+    - CAMERA_POSITION
+    - CAMERA_NEAR_CLIP: camera near clip distance
+    - CAMERA_FAR_CLIP: camera far clip distance
+    - CAMERA_ORTHOGRAPHIC_PROJECTION, if it's not present is consider a PERECPECTIVE camera
+    - CAMERA_PROJECTION_MATRIX: float4x4 matrix with camera projection
+    - CAMERA_VIEW_MATRIX
+    - INVERSE_CAMERA_VIEW_MATRIX
+    - INVERSE_CAMERA_PROJECTION_MATRIX: float4x4 matrix with the inverse camara projection
+    - LIGHT_POSITION (optional)
+    - LIGHT_MATRIX
+    - LIGHT_SHADOWMAP
+    - VOLUMETRICLIGHTSCATTERING_FACTOR
+    - VOLUMETRICLIGHTSCATTERING_STEPS
+    - VOLUMETRICLIGHTSCATTERING_NOISE_FNC
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// https://www.alexandre-pestana.com/volumetric-lights/
+// https://www.gamedev.net/blogs/entry/2266308-effect-volumetric-light-scattering/
+
+VOLUMETRICLIGHTSCATTERING_TYPE volumetricLightScattering(SAMPLER_TYPE lightShadowMap, const in float4x4 lightMatrix, const in float3 lightPos, const in float3 rayOrigin, const in float3 rayEnd) {
+    float3  rayVector     = rayEnd - rayOrigin;
+    float rayLength     = length(rayVector);
+    float3  rayDirection  = rayVector / rayLength;
+    float stepLength    = 1.0 / float(VOLUMETRICLIGHTSCATTERING_STEPS);
+    float rayStepLength = rayLength * stepLength;
+    float3  rayStep       = rayDirection * rayStepLength;
+    float lightDotView  = dot(rayDirection, normalize(lightPos));
+
+    float scattering_g  = VOLUMETRICLIGHTSCATTERING_FACTOR * VOLUMETRICLIGHTSCATTERING_FACTOR;
+    float scattering    = 1.0 - scattering_g;
+    scattering /= (4.0 * PI * pow(1.0 + scattering_g - (2.0 * VOLUMETRICLIGHTSCATTERING_FACTOR) * lightDotView, 1.5));
+
+    VOLUMETRICLIGHTSCATTERING_TYPE L = VOLUMETRICLIGHTSCATTERING_TYPE(0.0);
+    float4  rayCurrPos    = float4(rayOrigin, 1.0);
+
+    for (int i = 0; i < VOLUMETRICLIGHTSCATTERING_STEPS; i ++) {
+        float4 worldInShadowCameraSpace = lightMatrix * rayCurrPos;
+        worldInShadowCameraSpace /= worldInShadowCameraSpace.w;
+        float shadowMapValue = VOLUMETRICLIGHTSCATTERING_SAMPLE_FNC(lightShadowMap, worldInShadowCameraSpace.xy );
+        L +=    step(worldInShadowCameraSpace.z, shadowMapValue) *
+                scattering;
+
+        rayCurrPos.xyz += rayStep;
+    }
+
+    return L * stepLength;
+}
+
+VOLUMETRICLIGHTSCATTERING_TYPE volumetricLightScattering(SAMPLER_TYPE texDepth, float2 st) {
+    float depth = VOLUMETRICLIGHTSCATTERING_SAMPLE_FNC(texDepth, st);
+    float viewZ = depth2viewZ(depth, CAMERA_NEAR_CLIP, CAMERA_FAR_CLIP);
+
+
+    float4 worldPos = INVERSE_CAMERA_VIEW_MATRIX * screen2viewPosition(st, depth, viewZ);
+
+    return VOLUMETRICLIGHTSCATTERING_TYPE(0.0);
+}

@@ -1,0 +1,338 @@
+const float3 DARK_SKIN = float3(0.46017,0.33059,0.27477);
+const float3 DARK_SKIN_XYZ = float3(11.684,10.637,7.242);
+const float3 DARK_SKIN_LAB = float3(38.96,11.7,13.73);
+const float3 DARK_SKIN_LCH = float3(38.96,18.04,49.57);
+const float3 DARK_SKIN_XYY = float3(0.400, 0.350, 10.1);
+const float3 LIGHT_SKIN = float3(0.769, 0.576, 0.506);
+const float3 LIGHT_SKIN_XYZ = float3(37.29,34.404,25.454);
+const float3 LIGHT_SKIN_LAB = float3(65.28,15.68,16.94);
+const float3 LIGHT_SKIN_LCH = float3(65.28,23.08,47.21);
+const float3 LIGHT_SKIN_XYY = float3(0.377, 0.345, 35.8);
+const float3 BLUE_SKY = float3(0.356, 0.472, 0.609);
+const float3 BLUE_SKY_XYZ = float3(17.916,19.032,34.703);
+const float3 BLUE_SKY_LAB = float3(50.73,-0.92,-21.57);
+const float3 BLUE_SKY_LCH = float3(50.73,21.59,267.55);
+const float3 BLUE_SKY_XYY = float3(0.247, 0.251, 19.3);
+const float3 FOLIAGE = float3(0.357, 0.427, 0.247);
+const float3 FOLIAGE_XYZ = float3(10.906,13.784,7.155);
+const float3 FOLIAGE_LAB = float3(43.92,-15.31,22.61);
+const float3 FOLIAGE_LCH = float3(43.92,27.31,124.12);
+const float3 FOLIAGE_XYY = float3(0.337, 0.422, 13.3);
+const float3 BLUE_FLOWER = float3(0.518, 0.506, 0.694);
+const float3 BLUE_FLOWER_XYZ = float3(25.42,23.896,44.94);
+const float3 BLUE_FLOWER_LAB = float3(55.98,11.87,-24.81);
+const float3 BLUE_FLOWER_LCH = float3(55.98,27.5,295.57);
+const float3 BLUE_FLOWER_XYY = float3(0.265, 0.240, 24.3);
+const float3 BLUISH_GREEN = float3(0.384, 0.749, 0.675);
+const float3 BLUISH_GREEN_XYZ = float3(31.342,43.112,46.048);
+const float3 BLUISH_GREEN_LAB = float3(71.63,-32.29,0.96);
+const float3 BLUISH_GREEN_LCH = float3(71.63,32.3,178.29);
+const float3 BLUISH_GREEN_XYY = float3(0.261, 0.343, 43.1);
+const float3 ORANGE = float3(0.867, 0.487, 0.184);
+const float3 ORANGE_XYZ = float3(38.041,30.531,6.671);
+const float3 ORANGE_LAB = float3(62.11,31.79,55.83);
+const float3 ORANGE_LCH = float3(62.11,64.24,60.34);
+const float3 ORANGE_XYY = float3(0.506, 0.407, 30.1);
+const float3 PURPLISH_BLUE = float3(0.290, 0.357, 0.671);
+const float3 PURPLISH_BLUE_XYZ = float3(14.025,12.012,40.373);
+const float3 PURPLISH_BLUE_LAB = float3(41.23,17.51,-45.0);
+const float3 PURPLISH_BLUE_LCH = float3(41.23,48.29,291.26);
+const float3 PURPLISH_BLUE_XYY = float3(0.211, 0.175, 12.0);
+const float3 MODERATE_RED = float3(0.769, 0.333, 0.384);
+const float3 MODERATE_RED_XYZ = float3(28.491,19.254,13.978);
+const float3 MODERATE_RED_LAB = float3(50.98,45.91,14.6);
+const float3 MODERATE_RED_LCH = float3(50.98,48.17,17.64);
+const float3 MODERATE_RED_XYY = float3(0.453, 0.306, 19.8);
+const float3 PURPLE = float3(0.365, 0.231, 0.420);
+const float3 PURPLE_XYZ = float3(8.81,6.597,14.816);
+const float3 PURPLE_LAB = float3(30.87,24.25,-22.06);
+const float3 PURPLE_LCH = float3(30.87,32.78,317.71);
+const float3 PURPLE_XYY = float3(0.285, 0.202, 6.6);
+const float3 YELLOW_GREEN = float3(0.624, 0.745, 0.227);
+const float3 YELLOW_GREEN_XYZ = float3(33.992,44.969,11.835);
+const float3 YELLOW_GREEN_LAB = float3(72.87,-28.16,57.78);
+const float3 YELLOW_GREEN_LCH = float3(72.87,64.28,115.98);
+const float3 YELLOW_GREEN_XYY = float3(0.380, 0.489, 44.3);
+const float3 ORANGE_YELLOW = float3(0.894, 0.635, 0.160);
+const float3 ORANGE_YELLOW_XYZ = float3(45.74,42.941,8.056);
+const float3 ORANGE_YELLOW_LAB = float3(71.51,14.6,66.93);
+const float3 ORANGE_YELLOW_LCH = float3(71.51,68.5,77.69);
+const float3 ORANGE_YELLOW_XYY = float3(0.473, 0.438, 43.1);
+const float3 BLUE = float3(0.176, 0.247, 0.584);
+const float3 BLUE_XYZ = float3(8.374,6.347,29.467);
+const float3 BLUE_LAB = float3(30.27,23.04,-49.59);
+const float3 BLUE_LCH = float3(30.27,54.68,294.92);
+const float3 BLUE_XYY = float3(0.187, 0.129, 6.1);
+const float3 GREEN = float3(0.239, 0.588, 0.290);
+const float3 GREEN_XYZ = float3(14.881,23.932,10.401);
+const float3 GREEN_LAB = float3(56.02,-40.94,32.75);
+const float3 GREEN_LCH = float3(56.02,52.43,141.35);
+const float3 GREEN_XYY = float3(0.305, 0.478, 23.4);
+const float3 RED = float3(0.690, 0.224, 0.227);
+const float3 RED_XYZ = float3(20.197,12.553,5.383);
+const float3 RED_LAB = float3(42.08,48.02,26.74);
+const float3 RED_LCH = float3(42.08,54.96,29.11);
+const float3 RED_XYY = float3(0.539, 0.313, 12.0);
+const float3 YELLOW = float3(0.925, 0.784, 0.094);
+const float3 YELLOW_XYZ = float3(55.779,59.612,9.448);
+const float3 YELLOW_LAB = float3(81.63,-2.19,79.78);
+const float3 YELLOW_LCH = float3(81.63,79.81,91.57);
+const float3 YELLOW_XYY = float3(0.448, 0.470, 59.1);
+const float3 MAGENTA = float3(0.749, 0.309, 0.598);
+const float3 MAGENTA_XYZ = float3(30.689,20.117,32.074);
+const float3 MAGENTA_LAB = float3(51.97,50.05,-15.89);
+const float3 MAGENTA_LCH = float3(51.97,52.51,342.39);
+const float3 MAGENTA_XYY = float3(0.364, 0.233, 19.8);
+const float3 CYAN = float3(0.000, 0.537, 0.659);
+const float3 CYAN_XYZ = float3(15.131,20.357,40.473);
+const float3 CYAN_LAB = float3(52.24,-23.14,-26.15);
+const float3 CYAN_LCH = float3(52.24,34.92,228.49);
+const float3 CYAN_XYY = float3(0.196, 0.252, 19.8);
+const float3 WHITE = float3(0.956, 0.956, 0.945);
+const float3 WHITE_XYZ = float3(86.047,90.868,96.433);
+const float3 WHITE_LAB = float3(96.36,-0.6,1.65);
+const float3 WHITE_LCH = float3(96.36,1.76,109.99);
+const float3 WHITE_XYY = float3(0.310, 0.316, 90.0);
+const float3 NEUTRAL_80 = float3(0.789, 0.797, 0.797);
+const float3 NEUTRAL_80_XYZ = float3(56.562,59.821,65.218);
+const float3 NEUTRAL_80_LAB = float3(81.74,-0.73,-0.07);
+const float3 NEUTRAL_80_LCH = float3(81.74,0.74,185.65);
+const float3 NEUTRAL_80_XYY = float3(0.310, 0.316, 59.1);
+const float3 NEUTRAL_65 = float3(0.635, 0.643, 0.643);
+const float3 NEUTRAL_65_XYZ = float3(35.144,37.209,40.764);
+const float3 NEUTRAL_65_LAB = float3(67.43,-0.75,-0.29);
+const float3 NEUTRAL_65_LCH = float3(67.43,0.81,201.35);
+const float3 NEUTRAL_65_XYY = float3(0.310, 0.316, 36.2);
+const float3 NEUTRAL_50 = float3(0.475, 0.478, 0.478);
+const float3 NEUTRAL_50_XYZ = float3(18.505,19.497,21.306);
+const float3 NEUTRAL_50_LAB = float3(51.26,-0.14,-0.14);
+const float3 NEUTRAL_50_LCH = float3(51.26,0.2,225.42);
+const float3 NEUTRAL_50_XYY = float3(0.310, 0.316, 19.8);
+const float3 NEUTRAL_35 = float3(0.329, 0.333, 0.337);
+const float3 NEUTRAL_35_XYZ = float3(8.737,9.233,10.323);
+const float3 NEUTRAL_35_LAB = float3(36.43,-0.33,-0.8);
+const float3 NEUTRAL_35_LCH = float3(36.43,0.87,247.43);
+const float3 NEUTRAL_35_XYY = float3(0.310, 0.316, 9.0);
+const float3 BLACK = float3(0.200, 0.200, 0.204);
+const float3 BLACK_XYZ = float3(3.185,3.342,3.727);
+const float3 BLACK_LAB = float3(21.36,0.14,-0.51);
+const float3 BLACK_LCH = float3(21.36,0.53,285.38);
+const float3 BLACK_XYY = float3(0.310, 0.316, 3.1);
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    MacBeth values from:
+        - http://en.wikipedia.org/wiki/ColorChecker
+        - http://kurtmunger.com/color_checkerid277.html
+        - http://www.rags-int-inc.com/phototechstuff/macbethtarget/
+        - https://babelcolor.com/index_htm_files/RGB%20Coordinates%20of%20the%20Macbeth%20ColorChecker.pdf
+use:
+    - <float3> macbeth (<int> index)
+    - <float3> macbethXYZ (<int> index)
+    - <float3> macbethLAB (<int> index)
+    - <float3> macbethLCH (<int> index)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_colorChecker.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// Dark skin (3 YR 3.7/3.2)
+
+// Light skin (2.2 YR 6.47/4.1)
+
+// Blue sky	(4.3 PB 4.95/5.5)
+
+// Foliage		(6.7 GY 4.2/4.1)
+
+// Blue flower	(9.7 PB 5.47/6.7)
+
+// Bluish green	(2.5 BG 7/6)
+
+// Orange		(5 YR 6/11)
+
+// Purplish blue	(7.5 PB 4/10.7)
+
+// Moderate red	(2.5 R 5/10)
+
+// Purple		(5 P 3/7)
+
+// Yellow green	(5 GY 7.1/9.1)
+
+// Orange Yellow	(10 YR 7/10.5)
+
+// Blue	(7.5 PB 2.9/12.7)
+
+// Green (0.25 G 5.4/9.6)
+
+// Red (5 R 4/12)
+
+// Yellow (5 Y 8/11.1)
+
+// Magenta (2.5 RP 5/12)
+
+// Cyan (5 B 5/8)
+
+// White (N 9.5/)
+
+// Neutral 8 (N 8/)
+
+// Neutral 6.5	(N 6.5/)
+
+// Neutral 5 (N 5/)
+
+// Neutral 3.5	(N 3.5/)
+
+// Black (N 2/)
+
+float3 macbeth (const int index) {
+    float3 rgb[24];
+    rgb[0] = DARK_SKIN;
+    rgb[1] = LIGHT_SKIN;
+    rgb[2] = BLUE_SKY;
+    rgb[3] = FOLIAGE;
+    rgb[4] = BLUE_FLOWER;
+    rgb[5] = BLUISH_GREEN;
+    rgb[6] = ORANGE;
+    rgb[7] = PURPLISH_BLUE;
+    rgb[8] = MODERATE_RED;
+    rgb[9] = PURPLE;
+    rgb[10] = YELLOW_GREEN;
+    rgb[11] = ORANGE_YELLOW;
+    rgb[12] = BLUE;
+    rgb[13] = GREEN;
+    rgb[14] = RED;
+    rgb[15] = YELLOW;
+    rgb[16] = MAGENTA;
+    rgb[17] = CYAN;
+    rgb[18] = WHITE;
+    rgb[19] = NEUTRAL_80;
+    rgb[20] = NEUTRAL_65;
+    rgb[21] = NEUTRAL_50;
+    rgb[22] = NEUTRAL_35;
+    rgb[23] = BLACK;
+
+    return rgb[index];
+}
+
+float3 macbethXYZ (const int index) {
+    float3 xyz[24];
+    xyz[0] = DARK_SKIN_XYZ;
+    xyz[1] = LIGHT_SKIN_XYZ;
+    xyz[2] = BLUE_SKY_XYZ;
+    xyz[3] = FOLIAGE_XYZ;
+    xyz[4] = BLUE_FLOWER_XYZ;
+    xyz[5] = BLUISH_GREEN_XYZ;
+    xyz[6] = ORANGE_XYZ;
+    xyz[7] = PURPLISH_BLUE_XYZ;
+    xyz[8] = MODERATE_RED_XYZ;
+    xyz[9] = PURPLE_XYZ;
+    xyz[10] = YELLOW_GREEN_XYZ;
+    xyz[11] = ORANGE_YELLOW_XYZ;
+    xyz[12] = BLUE_XYZ;
+    xyz[13] = GREEN_XYZ;
+    xyz[14] = RED_XYZ;
+    xyz[15] = YELLOW_XYZ;
+    xyz[16] = MAGENTA_XYZ;
+    xyz[17] = CYAN_XYZ;
+    xyz[18] = WHITE_XYZ;
+    xyz[19] = NEUTRAL_80_XYZ;
+    xyz[20] = NEUTRAL_65_XYZ;
+    xyz[21] = NEUTRAL_50_XYZ;
+    xyz[22] = NEUTRAL_35_XYZ;
+    xyz[23] = BLACK_XYZ;
+
+    return xyz[index];
+}
+
+float3 macbethLAB (const int index) {
+    float3 lab[24];
+    lab[0] = DARK_SKIN_LAB;
+    lab[1] = LIGHT_SKIN_LAB;
+    lab[2] = BLUE_SKY_LAB;
+    lab[3] = FOLIAGE_LAB;
+    lab[4] = BLUE_FLOWER_LAB;
+    lab[5] = BLUISH_GREEN_LAB;
+    lab[6] = ORANGE_LAB;
+    lab[7] = PURPLISH_BLUE_LAB;
+    lab[8] = MODERATE_RED_LAB;
+    lab[9] = PURPLE_LAB;
+    lab[10] = YELLOW_GREEN_LAB;
+    lab[11] = ORANGE_YELLOW_LAB;
+    lab[12] = BLUE_LAB;
+    lab[13] = GREEN_LAB;
+    lab[14] = RED_LAB;
+    lab[15] = YELLOW_LAB;
+    lab[16] = MAGENTA_LAB;
+    lab[17] = CYAN_LAB;
+    lab[18] = WHITE_LAB;
+    lab[19] = NEUTRAL_80_LAB;
+    lab[20] = NEUTRAL_65_LAB;
+    lab[21] = NEUTRAL_50_LAB;
+    lab[22] = NEUTRAL_35_LAB;
+    lab[23] = BLACK_LAB;
+
+    return lab[index];
+}
+
+float3 macbethLCH (const int index) {
+    float3 lch[24];
+    lch[0] = DARK_SKIN_LCH;
+    lch[1] = LIGHT_SKIN_LCH;
+    lch[2] = BLUE_SKY_LCH;
+    lch[3] = FOLIAGE_LCH;
+    lch[4] = BLUE_FLOWER_LCH;
+    lch[5] = BLUISH_GREEN_LCH;
+    lch[6] = ORANGE_LCH;
+    lch[7] = PURPLISH_BLUE_LCH;
+    lch[8] = MODERATE_RED_LCH;
+    lch[9] = PURPLE_LCH;
+    lch[10] = YELLOW_GREEN_LCH;
+    lch[11] = ORANGE_YELLOW_LCH;
+    lch[12] = BLUE_LCH;
+    lch[13] = GREEN_LCH;
+    lch[14] = RED_LCH;
+    lch[15] = YELLOW_LCH;
+    lch[16] = MAGENTA_LCH;
+    lch[17] = CYAN_LCH;
+    lch[18] = WHITE_LCH;
+    lch[19] = NEUTRAL_80_LCH;
+    lch[20] = NEUTRAL_65_LCH;
+    lch[21] = NEUTRAL_50_LCH;
+    lch[22] = NEUTRAL_35_LCH;
+    lch[23] = BLACK_LCH;
+
+    return lch[index];
+}
+
+float3 macbethXYY (const int index) {
+    float3 xyy[24];
+    xyy[0] = DARK_SKIN_XYY;
+    xyy[1] = LIGHT_SKIN_XYY;
+    xyy[2] = BLUE_SKY_XYY;
+    xyy[3] = FOLIAGE_XYY;
+    xyy[4] = BLUE_FLOWER_XYY;
+    xyy[5] = BLUISH_GREEN_XYY;
+    xyy[6] = ORANGE_XYY;
+    xyy[7] = PURPLISH_BLUE_XYY;
+    xyy[8] = MODERATE_RED_XYY;
+    xyy[9] = PURPLE_XYY;
+    xyy[10] = YELLOW_GREEN_XYY;
+    xyy[11] = ORANGE_YELLOW_XYY;
+    xyy[12] = BLUE_XYY;
+    xyy[13] = GREEN_XYY;
+    xyy[14] = RED_XYY;
+    xyy[15] = YELLOW_XYY;
+    xyy[16] = MAGENTA_XYY;
+    xyy[17] = CYAN_XYY;
+    xyy[18] = WHITE_XYY;
+    xyy[19] = NEUTRAL_80_XYY;
+    xyy[20] = NEUTRAL_65_XYY;
+    xyy[21] = NEUTRAL_50_XYY;
+    xyy[22] = NEUTRAL_35_XYY;
+    xyy[23] = BLACK_XYY;
+
+    return xyy[index];
+}

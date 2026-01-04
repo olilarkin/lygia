@@ -1,0 +1,708 @@
+const float HCV_EPSILON = 1e-10;
+
+// Included from: ../blend.glsl
+// Included from: blend/add.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Add blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendAdd(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendAdd(in float base, in float blend) { return min(base + blend, 1.); }
+float3  blendAdd(in float3 base, in float3 blend) { return min(base + blend, float3(1.)); }
+float3  blendAdd(in float3 base, in float3 blend, float opacity) { return (blendAdd(base, blend) * opacity + base * (1. - opacity)); }
+
+// End include: blend/add.glsl
+// Included from: blend/average.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Average blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendAverage(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendAverage(in float base, in float blend) { return (base + blend) * .5; }
+float3  blendAverage(in float3 base, in float3 blend) { return (base + blend) * .5; }
+float3  blendAverage(in float3 base, in float3 blend, float opacity) { return (blendAverage(base, blend) * opacity + base * (1. - opacity)); }
+
+// End include: blend/average.glsl
+// Included from: blend/color.glsl
+// Included from: ../space/rgb2hsv.glsl
+/*
+contributors: Sam Hocevar
+description: Pass a color in RGB and get HSB color. From http://lolengine.net/blog/2013/07/27/rgb-to-hsv-in-glsl
+use: rgb2hsv(<float3|float4> color)
+*/
+
+float3 rgb2hsv(const in float3 c) {
+    float4 K = float4(0., -0.33333333333333333333, 0.6666666666666666666, -1.0);
+    float4 p = c.g < c.b ? float4(c.bg, K.wz) : float4(c.gb, K.xy);
+    float4 q = c.r < p.x ? float4(p.xyw, c.r) : float4(c.r, p.yzx);
+    float d = q.x - min(q.w, q.y);
+    return float3(abs(q.z + (q.w - q.y) / (6. * d + HCV_EPSILON)),
+                d / (q.x + HCV_EPSILON),
+                q.x);
+}
+float4 rgb2hsv(const in float4 c) { return float4(rgb2hsv(c.rgb), c.a); }
+// End include: ../space/rgb2hsv.glsl
+// Included from: ../space/hsv2rgb.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+// Included from: hue2rgb.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a hue value to a RGB float3 color.'
+use: <float3> hue2rgb(<float> hue)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 hue2rgb(const in float hue) {
+    float R = abs(hue * 6.0 - 3.0) - 1.0;
+    float G = 2.0 - abs(hue * 6.0 - 2.0);
+    float B = 2.0 - abs(hue * 6.0 - 4.0);
+    return saturate(float3(R,G,B));
+}
+// End include: hue2rgb.glsl
+/*
+contributors: Inigo Quiles
+description: |
+    Convert from HSV to linear RGB
+use: <float3|float4> hsv2rgb(<float3|float4> hsv)
+*/
+
+float3 hsv2rgb(const in float3 hsv) { return ((hue2rgb(hsv.x) - 1.0) * hsv.y + 1.0) * hsv.z; }
+float4 hsv2rgb(const in float4 hsv) { return float4(hsv2rgb(hsv.rgb), hsv.a); }
+// End include: ../space/hsv2rgb.glsl
+
+/*
+contributors: Romain Dura
+description: Color Blend mode creates the result color by combining the luminance of the base color with the hue and saturation of the blend color.
+use: blendColor(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float3 blendColor(float3 base, float3 blend) {
+  float3 baseHSL = rgb2hsv(base);
+  float3 blendHSL = rgb2hsv(blend);
+  return hsv2rgb(
+      float3(blendHSL.x, blendHSL.y, baseHSL.z));
+}
+float3  blendColor(in float3 base, in float3 blend, float opacity) {
+    return (blendColor(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/color.glsl
+// Included from: blend/colorBurn.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Color Burn blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendColorBurn(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendColorBurn(in float base, in float blend) { return (blend == 0.)? blend: max((1. - ((1. - base ) / blend)), 0.); }
+float3  blendColorBurn(in float3 base, in float3 blend) {
+    return float3(blendColorBurn(base.r, blend.r),
+                blendColorBurn(base.g, blend.g),
+                blendColorBurn(base.b, blend.b));
+}
+float3  blendColorBurn(in float3 base, in float3 blend, in float opacity) { return (blendColorBurn(base, blend) * opacity + base * (1. - opacity));}
+
+// End include: blend/colorBurn.glsl
+// Included from: blend/colorDodge.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Color Dodge blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendColorDodge(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendColorDodge(in float base, in float blend) { return (blend == 1.)? blend: min( base / (1. - blend), 1.); }
+float3  blendColorDodge(in float3 base, in float3 blend) {
+    return float3(blendColorDodge(base.r, blend.r),
+                blendColorDodge(base.g, blend.g),
+                blendColorDodge(base.b, blend.b));
+}
+float3  blendColorDodge(in float3 base, in float3 blend, in float opacity) { return (blendColorDodge(base, blend) * opacity + base * (1. - opacity)); }
+
+// End include: blend/colorDodge.glsl
+// Included from: blend/darken.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Darken blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendDarken(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendDarken(in float base, in float blend) { return min(blend,base); }
+float3  blendDarken(in float3 base, in float3 blend) {
+    return float3(blendDarken(base.r, blend.r),
+                blendDarken(base.g, blend.g),
+                blendDarken(base.b, blend.b));
+}
+float3  blendDarken(in float3 base, in float3 blend, in float opacity) { return (blendDarken(base, blend) * opacity + base * (1. - opacity)); }
+
+// End include: blend/darken.glsl
+// Included from: blend/difference.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Difference blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendDifference(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendDifference(in float base, in float blend) { return abs(base-blend); }
+float3  blendDifference(in float3 base, in float3 blend) { return abs(base-blend); }
+float3  blendDifference(in float3 base, in float3 blend, in float opacity) { return (blendDifference(base, blend) * opacity + base * (1. - opacity)); }
+
+// End include: blend/difference.glsl
+// Included from: blend/exclusion.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Exclusion blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendExclusion(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendExclusion(in float base, in float blend) { return base + blend - 2. * base * blend; }
+float3  blendExclusion(in float3 base, in float3 blend) { return base + blend - 2. * base * blend; }
+float3  blendExclusion(in float3 base, in float3 blend, in float opacity) { return (blendExclusion(base, blend) * opacity + base * (1. - opacity)); }
+
+// End include: blend/exclusion.glsl
+// Included from: blend/glow.glsl
+// Included from: reflect.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Reflect blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendReflect(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendReflect(in float base, in float blend) {
+    return (blend == 1.)? blend : min(base * base / (1. - blend), 1.);
+}
+
+float3 blendReflect(in float3 base, in float3 blend) {
+    return float3(blendReflect(base.r, blend.r),
+                blendReflect(base.g, blend.g),
+                blendReflect(base.b, blend.b));
+}
+
+float3 blendReflect(in float3 base, in float3 blend, in float opacity) {
+    return (blendReflect(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: reflect.glsl
+
+/*
+contributors: Jamie Owen
+description: Photoshop Glow blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendGlow(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendGlow(in float base, in float blend) {
+    return blendReflect(blend, base);
+}
+
+float3 blendGlow(in float3 base, in float3 blend) {
+    return blendReflect(blend, base);
+}
+
+float3 blendGlow(in float3 base, in float3 blend, in float opacity) {
+    return (blendGlow(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/glow.glsl
+// Included from: blend/hardLight.glsl
+// Included from: overlay.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Overlay blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendOverlay(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendOverlay(in float base, in float blend) {
+    return (base < .5)? (2.*base*blend): (1. - 2. * (1. - base) * (1. - blend));
+}
+
+float3 blendOverlay(in float3 base, in float3 blend) {
+    return float3(blendOverlay(base.r, blend.r),
+                blendOverlay(base.g, blend.g),
+                blendOverlay(base.b, blend.b));
+}
+
+float3 blendOverlay(in float3 base, in float3 blend, in float opacity) {
+    return (blendOverlay(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: overlay.glsl
+
+/*
+contributors: Jamie Owen
+description: Photoshop HardLight blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendHardLight(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendHardLight(in float base, in float blend) {
+    return blendOverlay(blend, base);
+}
+
+float3 blendHardLight(in float3 base, in float3 blend) {
+    return blendOverlay(blend, base);
+}
+
+float3 blendHardLight(in float3 base, in float3 blend, in float opacity) {
+    return (blendHardLight(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/hardLight.glsl
+// Included from: blend/hardMix.glsl
+// Included from: vividLight.glsl
+// Already included or not found: colorBurn.glsl
+// Already included or not found: colorDodge.glsl
+
+/*
+contributors: Jamie Owen
+description: Photoshop Vivid Light blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendVividLight(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendVividLight(in float base, in float blend) {
+    return (blend < .5)? blendColorBurn(base, (2.*blend)): blendColorDodge(base, (2. * (blend - .5)));
+}
+
+float3 blendVividLight(in float3 base, in float3 blend) {
+    return float3(blendVividLight(base.r, blend.r),
+                            blendVividLight(base.g, blend.g),
+                            blendVividLight(base.b, blend.b));
+}
+
+float3 blendVividLight(in float3 base, in float3 blend, in float opacity) {
+    return (blendVividLight(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: vividLight.glsl
+
+/*
+contributors: Jamie Owen
+description: Photoshop Hard Mix blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendHardMix(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendHardMix(in float base, in float blend) {
+    return (blendVividLight(base, blend) < .5)? 0.: 1.;
+}
+
+float3 blendHardMix(in float3 base, in float3 blend) {
+    return float3(blendHardMix(base.r, blend.r),
+                blendHardMix(base.g, blend.g),
+                blendHardMix(base.b, blend.b));
+}
+
+float3 blendHardMix(in float3 base, in float3 blend, in float opacity) {
+    return (blendHardMix(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/hardMix.glsl
+// Included from: blend/hue.glsl
+// Already included or not found: ../space/rgb2hsv.glsl
+// Already included or not found: ../space/hsv2rgb.glsl
+
+/*
+contributors: Romain Dura
+description: Hue Blend mode creates the result color by combining the luminance and saturation of the base color with the hue of the blend color.
+use: blendHue(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float3 blendHue(float3 base, float3 blend) {
+  float3 baseHSL = rgb2hsv(base);
+  float3 blendHSL = rgb2hsv(blend);
+  return hsv2rgb(
+      float3(blendHSL.x, baseHSL.y, baseHSL.z));
+}
+float3  blendHue(in float3 base, in float3 blend, float opacity) {
+    return (blendHue(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/hue.glsl
+// Included from: blend/lighten.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Lighten blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendLighten(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendLighten(in float base, in float blend) {
+    return max(blend, base);
+}
+
+float3 blendLighten(in float3 base, in float3 blend) {
+    return float3(blendLighten(base.r, blend.r),
+                blendLighten(base.g, blend.g),
+                blendLighten(base.b, blend.b));
+}
+
+float3 blendLighten(in float3 base, in float3 blend, in float opacity) {
+    return (blendLighten(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/lighten.glsl
+// Included from: blend/linearBurn.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Linear Burn blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendLinearBurn(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendLinearBurn(in float base, in float blend) {
+  // Note : Same implementation as BlendSubtractf
+    return max(base + blend - 1., 0.);
+}
+
+float3 blendLinearBurn(in float3 base, in float3 blend) {
+  // Note : Same implementation as BlendSubtract
+    return max(base + blend - float3(1.), float3(0.));
+}
+
+float3 blendLinearBurn(in float3 base, in float3 blend, in float opacity) {
+    return (blendLinearBurn(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/linearBurn.glsl
+// Included from: blend/linearDodge.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Linear Dodge blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendLinearDodge(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendLinearDodge(in float base, in float blend) {
+  // Note : Same implementation as BlendAddf
+    return min(base + blend, 1.);
+}
+
+float3 blendLinearDodge(in float3 base, in float3 blend) {
+  // Note : Same implementation as BlendAdd
+    return min(base + blend, float3(1.));
+}
+
+float3 blendLinearDodge(in float3 base, in float3 blend, in float opacity) {
+    return (blendLinearDodge(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/linearDodge.glsl
+// Included from: blend/linearLight.glsl
+// Already included or not found: linearDodge.glsl
+// Already included or not found: linearBurn.glsl
+
+/*
+contributors: Jamie Owen
+description: Photoshop Linear Light blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendLinearLigth(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendLinearLight(in float base, in float blend) {
+  return blend < .5? blendLinearBurn(base, (2. * blend)): blendLinearDodge(base, (2. * (blend- .5)));
+}
+
+float3 blendLinearLight(in float3 base, in float3 blend) {
+  return float3(blendLinearLight(base.r, blend.r),
+              blendLinearLight(base.g, blend.g),
+              blendLinearLight(base.b, blend.b));
+}
+
+float3 blendLinearLight(in float3 base, in float3 blend, in float opacity) {
+    return (blendLinearLight(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/linearLight.glsl
+// Included from: blend/luminosity.glsl
+// Already included or not found: ../space/rgb2hsv.glsl
+// Already included or not found: ../space/hsv2rgb.glsl
+
+/*
+contributors: Romain Dura
+description: Luminosity Blend mode creates the result color by combining the hue and luminance of the base color with the saturation of the blend color.
+use: blendLuminosity(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float3 blendLuminosity(float3 base, float3 blend) {
+  float3 baseHSL = rgb2hsv(base);
+  float3 blendHSL = rgb2hsv(blend);
+  return hsv2rgb(
+      float3(baseHSL.x, baseHSL.y, blendHSL.z));
+}
+float3  blendLuminosity(in float3 base, in float3 blend, float opacity) {
+    return (blendLuminosity(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/luminosity.glsl
+// Included from: blend/multiply.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Multiply blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendMultiply(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendMultiply(in float base, in float blend) {
+    return base * blend;
+}
+
+float3 blendMultiply(in float3 base, in float3 blend) {
+    return base * blend;
+}
+
+float3 blendMultiply(in float3 base, in float3 blend, float opacity) {
+    return (blendMultiply(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/multiply.glsl
+// Included from: blend/negation.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Negation blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendNegation(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendNegation(in float base, in float blend) {
+    return 1. - abs(1. - base - blend);
+}
+
+float3 blendNegation(in float3 base, in float3 blend) {
+    return float3(1.) - abs(float3(1.) - base - blend);
+}
+
+float3 blendNegation(in float3 base, in float3 blend, in float opacity) {
+    return (blendNegation(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/negation.glsl
+// Already included or not found: blend/overlay.glsl
+// Included from: blend/phoenix.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Phoenix blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendPhoenix(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendPhoenix(in float base, in float blend) {
+    return min(base, blend) - max(base, blend) + 1.;
+}
+
+float3 blendPhoenix(in float3 base, in float3 blend) {
+    return min(base, blend) - max(base, blend) + float3(1.);
+}
+
+float3 blendPhoenix(in float3 base, in float3 blend, in float opacity) {
+    return (blendPhoenix(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/phoenix.glsl
+// Included from: blend/pinLight.glsl
+// Already included or not found: lighten.glsl
+// Already included or not found: darken.glsl
+
+/*
+contributors: Jamie Owen
+description: Photoshop Pin Light blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendPinLight(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendPinLight(in float base, in float blend) {
+    return (blend < .5)? blendDarken(base, (2.*blend)): blendLighten(base, (2. * (blend - .5)));
+}
+
+float3 blendPinLight(in float3 base, in float3 blend) {
+    return float3(blendPinLight(base.r, blend.r),
+                blendPinLight(base.g, blend.g),
+                blendPinLight(base.b, blend.b));
+}
+
+float3 blendPinLight(in float3 base, in float3 blend, in float opacity) {
+    return (blendPinLight(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/pinLight.glsl
+// Already included or not found: blend/reflect.glsl
+// Included from: blend/saturation.glsl
+// Already included or not found: ../space/rgb2hsv.glsl
+// Already included or not found: ../space/hsv2rgb.glsl
+
+/*
+contributors: Romain Dura
+description: Saturation Blend mode creates the result color by combining the hue and luminance of the base color with the saturation of the blend color.
+use: blendSaturation(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float3 blendSaturation(float3 base, float3 blend) {
+  float3 baseHSL = rgb2hsv(base);
+  float3 blendHSL = rgb2hsv(blend);
+  return hsv2rgb(
+      float3(baseHSL.x, blendHSL.y, baseHSL.z));
+}
+float3  blendSaturation(in float3 base, in float3 blend, float opacity) {
+    return (blendSaturation(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/saturation.glsl
+// Included from: blend/screen.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Screen blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendScreen(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendScreen(in float base, in float blend) {
+    return 1. - ((1. - base) * (1. - blend));
+}
+
+float3 blendScreen(in float3 base, in float3 blend) {
+    return float3(blendScreen(base.r, blend.r),
+                blendScreen(base.g, blend.g),
+                blendScreen(base.b, blend.b));
+}
+
+float3 blendScreen(in float3 base, in float3 blend, float opacity) {
+    return (blendScreen(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/screen.glsl
+// Included from: blend/softLight.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Soft Light blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendSoftLight(<float|float3> base, <float|float3> blend [, <float> opacity])
+*/
+
+float blendSoftLight(in float base, in float blend) {
+    return (blend < .5)? (2. * base * blend + base * base * (1. - 2.*blend)): (sqrt(base) * (2. * blend - 1.) + 2. * base * (1. - blend));
+}
+
+float3 blendSoftLight(in float3 base, in float3 blend) {
+    return float3(blendSoftLight(base.r, blend.r),
+                blendSoftLight(base.g, blend.g),
+                blendSoftLight(base.b, blend.b));
+}
+
+float4 blendSoftLight(in float4 base, in float4 blend) {
+    return float4(blendSoftLight( base.r, blend.r ),
+                blendSoftLight( base.g, blend.g ),
+                blendSoftLight( base.b, blend.b ),
+                blendSoftLight( base.a, blend.a )
+    );
+}
+
+float3 blendSoftLight(in float3 base, in float3 blend, in float opacity) {
+    return (blendSoftLight(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/softLight.glsl
+// Included from: blend/subtract.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Soft Light blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendSubtract(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendSubtract(in float base, in float blend) {
+    return max(base + blend - 1., 0.);
+}
+
+float3 blendSubtract(in float3 base, in float3 blend) {
+    return max(base + blend - float3(1.), float3(0.));
+}
+
+float3 blendSubtract(in float3 base, in float3 blend, in float opacity) {
+    return (blendSubtract(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: blend/subtract.glsl
+// Already included or not found: blend/vividLight.glsl
+
+// End include: ../blend.glsl
+// Included from: ../composite/sourceOver.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Source Over Compositing
+use: <float4> compositeSourceOver(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeSourceOver(float src, float dst) {
+    return src + dst * (1.0 - src);
+}
+
+float3 compositeSourceOver(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return srcColor * srcAlpha + dstColor * dstAlpha * (1.0 - srcAlpha);
+}
+
+float4 compositeSourceOver(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeSourceOver(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeSourceOver(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: ../composite/sourceOver.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Soft Light Blending with Porter Duff Source Over Compositing
+use: <float4> layerSoftLightSourceOver(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 layerSoftLightSourceOver(float4 src, float4 dest) {
+    float4 result = float4(0.0, 0.0, 0.0, 0.0);
+
+    // Compute soft light for RGB channels
+    float3 blendedColor = blendSoftLight(src.rgb, dest.rgb);
+
+    // Compute source-over for RGB channels
+    result.rgb = compositeSourceOver(blendedColor, dest.rgb, src.a, dest.a);
+
+    // Compute source-over for the alpha channel
+    result.a = compositeSourceOver(src.a, dest.a);
+
+    return result;
+}

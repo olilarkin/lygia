@@ -1,0 +1,82 @@
+// Included from: triSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a triangle-shaped sdf
+use: triSDF(<float2> st)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float triSDF(in float2 st) {
+    st -= 0.5;
+    st *= 5.0;
+    return max(abs(st.x) * .866025 + st.y * .5, -st.y * 0.5);
+}
+
+// End include: triSDF.glsl
+// Included from: ../space/scale.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: scale a 2D space variable
+use: scale(<float2> st, <float2|float> scale_factor [, <float2> center])
+options:
+    - CENTER_2D
+    - CENTER_3D
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 scale(in float st, in float s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float st, in float s) {
+    return scale(st,  s, float2(0.5));
+}
+
+float2 scale(in float2 st, in float2 s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float2 st, in float s, in float2 center) { return scale(st, float2(s), center); }
+float2 scale(in float2 st, in float2 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float2 scale(in float2 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float3 s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float3 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+// For tiles
+float4 scale(in float4 st, float s) { return float4(scale(st.xy, s), st.zw); }
+float4 scale(in float4 st, float2 s) { return float4(scale(st.xy, s), st.zw); }
+
+// End include: ../space/scale.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a rhomb-shaped sdf
+use: rhombSDF(<float2> st)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rhombSDF(in float2 st) {
+    float offset = 1.0;
+    return max(triSDF(st),
+               triSDF(float2(st.x, offset-st.y)));
+
+}

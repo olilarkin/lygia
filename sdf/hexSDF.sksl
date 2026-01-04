@@ -1,0 +1,18 @@
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a hexagon-shaped SDF
+use: hexSDF(<float2> st)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float hexSDF(in float2 st) {
+    st = st * 2.0 - 1.0;
+    st = abs(st);
+    return max(abs(st.y), st.x * .866025 + st.y * .5);
+}

@@ -1,0 +1,209 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float MEDIUMP_FLT_MAX = 65504.0;
+
+// Included from: ../common/ggx.glsl
+// Included from: ../../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/const.glsl
+// Included from: ../../math/saturateMediump.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and the medium precision max (65504.0) for floating points
+use: <float|float2|float3|float4> saturateMediump(<float|float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturateMediump.glsl
+
+// Walter et al. 2007, "Microfacet Models for Refraction through Rough Surfaces"
+
+// This one is not great on mediump. Read next comment
+float GGX(const in float NoH, const in float roughness) {
+    float oneMinusNoHSquared = 1.0 - NoH * NoH;
+    float a = NoH * roughness;
+    float k = roughness / (oneMinusNoHSquared + a * a);
+    float d = k * k * INV_PI;
+    return saturateMediump(d);
+}
+
+float GGX(const in float3 N, const in float3 H, const in float NoH, float roughness) {
+    float oneMinusNoHSquared = 1.0 - NoH * NoH;
+
+    float a = NoH * roughness;
+    float k = roughness / (oneMinusNoHSquared + a * a);
+    float d = k * k * INV_PI;
+    return saturateMediump(d);
+}
+
+float3 importanceSamplingGGX(float2 u, float roughness) {
+    float a2 = roughness * roughness;
+    float phi = 2.0 * PI * u.x;
+    float cosTheta2 = (1.0 - u.y) / (1.0 + (a2 - 1.0) * u.y);
+    float cosTheta = sqrt(cosTheta2);
+    float sinTheta = sqrt(1.0 - cosTheta2);
+    return float3(cos(phi) * sinTheta, sin(phi) * sinTheta, cosTheta);
+}
+
+// End include: ../common/ggx.glsl
+// Included from: ../common/smithGGXCorrelated.glsl
+
+// Already included or not found: ../../math/saturateMediump.glsl
+
+float smithGGXCorrelated(const in float NoV, const in float NoL, const in float roughness) {
+    // Heitz 2014, "Understanding the Masking-Shadowing Function in Microfacet-Based BRDFs"
+    float a2 = roughness * roughness;
+    // TODO: lambdaV can be pre-computed for all the lights, it should be moved out of this function
+    float lambdaV = NoL * sqrt((NoV - a2 * NoV) * NoV + a2);
+    float lambdaL = NoV * sqrt((NoL - a2 * NoL) * NoL + a2);
+    float v = 0.5 / (lambdaV + lambdaL);
+    // a2=0 => v = 1 / 4*NoL*NoV   => min=1/4, max=+inf
+    // a2=1 => v = 1 / 2*(NoL+NoV) => min=1/4, max=+inf
+    // clamp to the maximum value representable in return saturateMediump(v);
+}
+
+float smithGGXCorrelated_Fast(const in float NoV, const in float NoL, const in float roughness) {
+    // Hammon 2017, "PBR Diffuse Lighting for GGX+Smith Microsurfaces"
+    float v = 0.5 / mix(2.0 * NoL * NoV, NoL + NoV, roughness);
+    return saturateMediump(v);
+}
+
+// End include: ../common/smithGGXCorrelated.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+// Already included or not found: ../../math/saturateMediump.glsl
+// Included from: ../fresnel.glsl
+// Included from: common/schlick.glsl
+// Included from: ../../math/pow5.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: power of 5
+use: <float|float2|float3|float4> pow5(<float|float2|float3|float4> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float pow5(const in float v) {
+    float v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float2 pow5(const in float2 v) {
+    float2 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float3 pow5(const in float3 v) {
+    float3 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float4 pow5(const in float4 v) {
+    float4 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+// End include: ../../math/pow5.glsl
+
+// Schlick 1994, "An Inexpensive BRDF Model for Physically-Based Rendering"
+float3 schlick(const in float3 f0, const in float f90, const in float VoH) {
+    float f = pow5(1.0 - VoH);
+    return f + f0 * (f90 - f);
+}
+
+float3 schlick(const in float3 f0, const in float3 f90, const in float VoH) {
+    return f0 + (f90 - f0) * pow5(1.0 - VoH);
+}
+
+float schlick(const in float f0, const in float f90, const in float VoH) {
+    return f0 + (f90 - f0) * pow5(1.0 - VoH);
+}
+
+// End include: common/schlick.glsl
+
+// Already included or not found: ../math/pow5.glsl
+// Already included or not found: ../math/const.glsl
+// Already included or not found: ../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Resolve fresnel coefficient
+use:
+    - <float|float3> fresnel(const <float|float3> f0, <float> NoV)
+    - <float|float3> fresnel(const <float|float3> f0, <float> NoV, float roughness)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 fresnel(const in float3 f0, float3 normal, float3 view) {
+   return schlick(f0, 1.0, dot(view, normal));
+}
+
+float3 fresnel(const in float3 f0, const in float NoV) {
+    float f90 = saturate(dot(f0, float3(50.0 * 0.33)));
+    return schlick(f0, f90, NoV);
+}
+
+float fresnel(const in float f0, const in float NoV) {
+    return schlick(f0, 1.0, NoV);
+}
+
+// Roughness-adjusted fresnel function to attenuate high speculars at glancing angles
+// Very useful when used with filtered environment maps
+// See https://seblagarde.wordpress.com/2011/08/17/hello-world/
+float3 fresnel(float3 f0, float NoV, float roughness) {
+    return f0 + (max(float3(1.0 - roughness), f0) - f0) * pow5(1.0 - NoV);
+}
+
+// End include: ../fresnel.glsl
+
+float3 specularCookTorrance(const in float3 L, const in float3 N, const in float3 H, const in float NoV, const in float NoL, const in float NoH, const in float linearRoughness, const in float3 specularColor) {
+    float LoH = saturate(dot(L, H));
+
+    float D = GGX(N, H, NoH, linearRoughness);
+
+    float V = smithGGXCorrelated(NoV, NoL,linearRoughness);
+
+    float3 F = fresnel(specularColor, LoH);
+
+    return (D * V) * F;
+}
+
+float3 specularCookTorrance(ShadingData shadingData){
+    return specularCookTorrance(shadingData.L, shadingData.N, shadingData.H, shadingData.NoV, shadingData.NoL, shadingData.NoH, shadingData.linearRoughness, shadingData.specularColor);
+}

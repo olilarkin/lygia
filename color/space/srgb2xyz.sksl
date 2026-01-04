@@ -1,0 +1,48 @@
+const float SRGB_EPSILON = 1e-10;
+
+// Included from: rgb2xyz.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a linear RGB color to XYZ color space. Based on http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: <float3|float4> rgb2xyz(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2XYZ = float3x3(0.4124564, 0.3575761, 0.1804375, 0.2126729, 0.7151522, 0.0721750, 0.0193339, 0.1191920, 0.9503041);
+
+float3 rgb2xyz(const in float3 rgb) { return RGB2XYZ * rgb;}
+float4 rgb2xyz(const in float4 rgb) { return float4(rgb2xyz(rgb.rgb),rgb.a); }
+// End include: rgb2xyz.glsl
+// Included from: srgb2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'sRGB to linear RGB conversion.'
+use: <float|float3\float4> srgb2rgb(<float|float3|float4> srgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// 1.0 / 12.92 = 0.0773993808
+// 1.0 / (1.0 + 0.055) = 0.947867298578199
+float srgb2rgb(const in float v) {   return (v < 0.04045) ? v * 0.0773993808 : pow((v + 0.055) * 0.947867298578199, 2.4); }
+float3 srgb2rgb(const in float3 srgb) {  return float3(   srgb2rgb(srgb.r + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.g + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.b + SRGB_EPSILON)); }
+float4 srgb2rgb(const in float4 srgb) {  return float4(   srgb2rgb(srgb.rgb), srgb.a); }
+
+// End include: srgb2rgb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a sRGB color to XYZ
+use: <float3|float4> srgb2xyz(<float3|float4> srgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 srgb2xyz(const in float3 srgb) { return rgb2xyz(srgb2rgb(srgb));}
+float4 srgb2xyz(const in float4 srgb) { return float4(srgb2xyz(srgb.rgb),srgb.a); }

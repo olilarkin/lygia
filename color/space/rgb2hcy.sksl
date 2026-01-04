@@ -1,0 +1,78 @@
+const float HCV_EPSILON = 1e-10;
+const float HCY_EPSILON = 1e-10;
+
+// Included from: rgb2hcv.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Convert from RGB to HCV (Hue, Chroma, Value). Based on work by Sam Hocevar and Emil Persson'
+use: rgb2xyz(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rgb2hcv(const in float3 rgb) {
+    float4 P = (rgb.g < rgb.b) ? float4(rgb.bg, -1.0, 2.0/3.0) : float4(rgb.gb, 0.0, -1.0/3.0);
+    float4 Q = (rgb.r < P.x) ? float4(P.xyw, rgb.r) : float4(rgb.r, P.yzx);
+    float C = Q.x - min(Q.w, Q.y);
+    float H = abs((Q.w - Q.y) / (6.0 * C + HCV_EPSILON) + Q.z);
+    return float3(H, C, Q.x);
+}
+float4 rgb2hcv(float4 rgb) {return float4(rgb2hcv(rgb.rgb), rgb.a);}
+// End include: rgb2hcv.glsl
+// Included from: hue2rgb.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a hue value to a RGB float3 color.'
+use: <float3> hue2rgb(<float> hue)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 hue2rgb(const in float hue) {
+    float R = abs(hue * 6.0 - 3.0) - 1.0;
+    float G = 2.0 - abs(hue * 6.0 - 2.0);
+    float B = 2.0 - abs(hue * 6.0 - 4.0);
+    return saturate(float3(R,G,B));
+}
+// End include: hue2rgb.glsl
+
+/*
+contributors: ["David Schaeffer", "tobspr", "Patricio Gonzalez Vivo"]
+description: |
+    Convert from linear RGB to HCY (Hue, Chroma, Luminance)
+    HCY is a cylindrica. From: https://github.com/tobspr/GLSL-Color-Spaces/blob/master/ColorSpaces.inc.glsl
+use: <float3|float4> rgb2hcy(<float3|float4> rgb)
+license:
+    - MIT License (MIT) Copyright (c) 2015 tobspr
+*/
+
+float3 rgb2hcy(const in float3 rgb) {
+    const float3 HCYwts = float3(0.299, 0.587, 0.114);
+    // Corrected by David Schaeffer
+    float3 HCV = rgb2hcv(rgb);
+    float Y = dot(rgb, HCYwts);
+    float Z = dot(hue2rgb(HCV.x), HCYwts);
+    if (Y < Z) {
+        HCV.y *= Z / (HCY_EPSILON + Y);
+    } else {
+        HCV.y *= (1.0 - Z) / (HCY_EPSILON + 1.0 - Y);
+    }
+    return float3(HCV.x, HCV.y, Y);
+}
+float4 rgb2hcy(float4 rgb) { return float4(rgb2hcy(rgb.rgb), rgb.a);}

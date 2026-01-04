@@ -1,0 +1,36 @@
+const float SAMPLER_TYPE = sampler2D;
+const float4 MEAN_TYPE = float4;
+const float MEAN_AMOUNT = mean4;
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Brad Larson
+description: Adapted version of mean average sampling on four coorners of a sampled point from https://github.com/BradLarson/GPUImage2
+use: mean(<SAMPLER_TYPE> texture, <float2> st, <float2> pixel)
+options:
+    - MEAN_TYPE: defaults to float4
+    - AVERAGE_SAMPLER_FNC(TEX, UV): defaults to sample(tex,TEX, UV)
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+*/
+
+MEAN_TYPE mean4(in SAMPLER_TYPE tex, in float2 st, in float2 pixel) {
+    MEAN_TYPE topLeft = MEAN_SAMPLER_FNC(tex, st - pixel);
+    MEAN_TYPE bottomLeft = MEAN_SAMPLER_FNC(tex, st + float2(-pixel.x, pixel.y));
+    MEAN_TYPE topRight = MEAN_SAMPLER_FNC(tex, st + float2(pixel.x, -pixel.y));
+    MEAN_TYPE bottomRight = MEAN_SAMPLER_FNC(tex, st + pixel);
+    return 0.25 * (topLeft + topRight + bottomLeft + bottomRight);
+}
+
+MEAN_TYPE mean(in SAMPLER_TYPE tex, in float2 st, in float2 pixel) {
+    return MEAN_AMOUNT(tex, st, pixel);
+}

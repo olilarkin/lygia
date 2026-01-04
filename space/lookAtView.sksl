@@ -1,0 +1,78 @@
+/*
+contributors:  Shadi El Hajj
+description: Create a look-at view matrix
+use: <float4x4> lookAtView(in <float3> position, in <float3> target, in <float3> up)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+// Included from: lookAt.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: create a look at matrix. Right handed by default.
+use:
+    - <float3x3> lookAt(<float3> forward, <float3> up)
+    - <float3x3> lookAt(<float3> eye, <float3> target, <float3> up)
+    - <float3x3> lookAt(<float3> eye, <float3> target, <float> roll)
+    - <float3x3> lookAt(<float3> forward)
+options:
+    - LOOK_AT_LEFT_HANDED: assume a left-handed coordinate system
+    - LOOK_AT_RIGHT_HANDED: assume a right-handed coordinate system
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 lookAt(float3 forward, float3 up) {
+    float3 zaxis = normalize(forward);
+    float3 xaxis = normalize(cross(up, zaxis));
+    float3 yaxis = cross(zaxis, xaxis);
+    return float3x3(xaxis, yaxis, zaxis);
+}
+
+float3x3 lookAt(float3 eye, float3 target, float3 up) {
+    float3 forward = normalize(target - eye);
+    return lookAt(forward, up);
+}
+
+float3x3 lookAt(float3 eye, float3 target, float roll) {
+    float3 up = float3(sin(roll), cos(roll), 0.0);
+    return lookAt(eye, target, up);
+}
+
+float3x3 lookAt(float3 forward) {
+    return lookAt(forward, float3(0.0, 1.0, 0.0));
+}
+
+// End include: lookAt.glsl
+// Included from: translate.glsl
+/*
+contributors:  Shadi El Hajj
+description: Add a translation component to a transform matrix
+use: <float4x4> translate(in <float3x3> matrix, in <float3> tranaslation)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+ float4x4 translate(float3x3 m, float3 translation) {
+    return float4x4(
+        float4(m[0], 0.0),
+        float4(m[1], 0.0),
+        float4(m[2], 0.0),
+        float4(translation, 1.0)
+    );
+}
+
+// End include: translate.glsl
+
+float4x4 lookAtView( in float3 position, in float3 target, in float3 up ) {
+    float3x3 m = lookAt(position, target, up);
+    return translate(m, position);
+}
+
+float4x4 lookAtView( in float3 position, in float3 target, in float roll ) {
+    float3x3 m = lookAt(position, target, roll);
+    return translate(m, position);
+}
+
+float4x4 lookAtView( in float3 position, in float3 lookAt ) {
+    return lookAtView(position, lookAt, float3(0.0, 1.0, 0.0));
+}

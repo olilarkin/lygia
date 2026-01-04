@@ -1,0 +1,54 @@
+const float SRGB_EPSILON = 1e-10;
+
+// Included from: srgb2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'sRGB to linear RGB conversion.'
+use: <float|float3\float4> srgb2rgb(<float|float3|float4> srgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// 1.0 / 12.92 = 0.0773993808
+// 1.0 / (1.0 + 0.055) = 0.947867298578199
+float srgb2rgb(const in float v) {   return (v < 0.04045) ? v * 0.0773993808 : pow((v + 0.055) * 0.947867298578199, 2.4); }
+float3 srgb2rgb(const in float3 srgb) {  return float3(   srgb2rgb(srgb.r + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.g + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.b + SRGB_EPSILON)); }
+float4 srgb2rgb(const in float4 srgb) {  return float4(   srgb2rgb(srgb.rgb), srgb.a); }
+
+// End include: srgb2rgb.glsl
+// Included from: rgb2oklab.glsl
+/*
+contributors: Bjorn Ottosson (@bjornornorn)
+description: |
+    Linear rgb to OKLab https://bottosson.github.io/posts/oklab/
+use: <float3\float4> rgb2oklab(<float3|float4> rgb)
+license:
+    - MIT License (MIT) Copyright (c) 2020 Björn Ottosson
+*/
+
+const float3x3 RGB2OKLAB_A = float3x3(0.2104542553, 0.7936177850, -0.0040720468, 1.9779984951, -2.4285922050, 0.4505937099, 0.0259040371, 0.7827717662, -0.8086757660);
+
+const float3x3 RGB2OKLAB_B = float3x3(0.4122214708, 0.5363325363, 0.0514459929, 0.2119034982, 0.6806995451, 0.1073969566, 0.0883024619, 0.2817188376, 0.6299787005);
+
+float3 rgb2oklab(const in float3 rgb) {
+    float3 lms = RGB2OKLAB_B * rgb;
+    return RGB2OKLAB_A * (sign(lms)*pow(abs(lms), float3(0.3333333333333)));
+
+}
+float4 rgb2oklab(const in float4 rgb) { return float4(rgb2oklab(rgb.rgb), rgb.a); }
+// End include: rgb2oklab.glsl
+
+/*
+contributors: Bjorn Ottosson (@bjornornorn)
+description: |
+    sRGB to OKLab https://bottosson.github.io/posts/oklab/
+use: <float3\float4> srgb2oklab(<float3|float4> srgb)
+license:
+    - MIT License (MIT) Copyright (c) 2020 Björn Ottosson
+*/
+
+float3 srgb2oklab(const in float3 srgb) { return rgb2oklab( srgb2rgb(srgb) ); }
+float4 srgb2oklab(const in float4 srgb) { return float4(srgb2oklab(srgb.rgb), srgb.a); }

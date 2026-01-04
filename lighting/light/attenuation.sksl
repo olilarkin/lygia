@@ -1,0 +1,18 @@
+const float LIGHT_ATTENUATION_CONSTANT = 0.0;
+const float LIGHT_ATTENUATION_LINEAR = 0.0;
+const float LIGHT_ATTENUATION_EXPONENTIAL = 1.0;
+const float LIGHT_ATTENUATION_EXPONENT = 2.0;
+
+/*
+contributors: Shadi El Hajj
+description: Light attenuation equation
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float attenuation(float dist) {
+    return 1.0 / (
+        LIGHT_ATTENUATION_CONSTANT +
+        LIGHT_ATTENUATION_LINEAR * dist +
+        LIGHT_ATTENUATION_EXPONENTIAL * pow(dist, LIGHT_ATTENUATION_EXPONENT)
+        );
+}

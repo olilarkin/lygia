@@ -1,0 +1,9 @@
+/*
+contributors:  Inigo Quiles
+description: round SDFs
+use: <float> opRound( in <float> d, <float> h )
+*/
+
+float opRound( in float d, in float h ) {
+    return d - h;
+}

@@ -1,0 +1,1311 @@
+const float NYQUIST_FILTER_CENTER = 0.5;
+const float NYQUIST_FILTER_WIDTH = 0.25;
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float DIST_FNC = distEuclidean;
+const float DIST_MINKOWSKI_P = 2.0 // 1: Manhattan, 2: Euclidean, Infinity: Chebychev;
+const float4 QUAT = float4;
+const float QUAT_IDENTITY = QUAT(0.0, 0.0, 0.0, 1.0);
+const float MEDIUMP_FLT_MAX = 65504.0;
+const float UNPACK_FNC = unpack256;
+
+// Included from: math/aamirror.glsl
+// Included from: nyquist.glsl
+/*
+contributors: Shadi El Hajj
+description: A simple low-pass filter which attenuates high-frequencies.
+use: nyquist(<float> value, <float> fwidth)
+use: nyquist(<float> value, <float> width, <float> strength)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float nyquist(float x, float width){
+    float cutoffStart = NYQUIST_FILTER_CENTER - NYQUIST_FILTER_WIDTH;
+    float cutoffEnd = NYQUIST_FILTER_CENTER + NYQUIST_FILTER_WIDTH;
+    float f = smoothstep(cutoffEnd, cutoffStart, width);
+    return mix(0.5, x, f);
+}
+
+// End include: nyquist.glsl
+
+/*
+contributors: Shadi El Hajj
+description: An anti-aliased triangle wave function.
+use: <float> mirror(<float> x)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float aamirror(float x) {
+    float afwidth = length(float2(dFdx(x),dFdy(x)));
+    float v = abs(x - floor(x + 0.5)) * 2.0;
+    return nyquist(v, afwidth);
+}
+
+// End include: math/aamirror.glsl
+// Included from: math/absi.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: absolute of integer
+use: absi(<int> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: math/absi.glsl
+// Included from: math/adaptiveThreshold.glsl
+/*
+contributors: [Brad Larson, Ben Cochran, Hugues Lismonde, Keitaroh Kobayashi, Alaric Cole, Matthew Clark, Jacob Gundersen, Chris Williams]
+description: adaptive threshold from https://github.com/BradLarson/GPUImage/blob/master/framework/Source/GPUImageAdaptiveThresholdFilter.m
+use: adaptiveThreshold(<float> value, <float> blur_value [,<float> bias])
+*/
+
+float adaptiveThreshold(in float v, in float blur_v, in float b) {
+    return step(blur_v + b, v);
+}
+
+float adaptiveThreshold(in float v, in float blur_v) {
+    return step(blur_v - 0.05, v);
+}
+
+// End include: math/adaptiveThreshold.glsl
+// Included from: math/atan2.glsl
+// Included from: const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: const.glsl
+
+/*
+contributors: Alexander Griffis
+description: |
+    The range here in degrees is 0 to pi (0-180 degrees) and -pi to 0 (181 to 359 degrees
+    More about it at https://github.com/Yaazarai/GLSL-ATAN2-DOC
+
+use: <float> atan2(<float>y, <float> x)
+*/
+
+float atan2(float y, float x) { return mod(atan(y,x) + PI, TAU); }
+// End include: math/atan2.glsl
+// Included from: math/bump.glsl
+// Included from: saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: bump in a range between -1 and 1
+use: <float|float3> bump(<float|float3> x[], <float|float3> k])
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float bump(float x, float k){ return saturate( (1.0 - x * x) - k); }
+float3 bump(float3 x, float3 k){ return saturate( (1.0 - x * x) - k); }
+float bump(float x) { return max(1.0 - x * x, 0.0); }
+float3 bump(float3 x) { return max(float3(1.,1.,1.) - x * x, float3(0.,0.,0.)); }
+
+// End include: math/bump.glsl
+// Already included or not found: math/const.glsl
+// Included from: math/cubic.glsl
+/*
+contributors: Inigo Quiles
+description: cubic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> cubic(<float|float2|float3|float4> value[, <float> in, <float> out]);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float cubic(const in float v) { return v*v*(3.0-2.0*v); }
+float2  cubic(const in float2 v)  { return v*v*(3.0-2.0*v); }
+float3  cubic(const in float3 v)  { return v*v*(3.0-2.0*v); }
+float4  cubic(const in float4 v)  { return v*v*(3.0-2.0*v); }
+
+float cubic(const in float v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float v2 = v * v;
+    float v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float2 cubic(const in float2 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float2 v2 = v * v;
+    float2 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float3 cubic(const in float3 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float3 v2 = v * v;
+    float3 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float4 cubic(const in float4 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float4 v2 = v * v;
+    float4 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+// End include: math/cubic.glsl
+// Included from: math/decimate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: decimate a value with an specific precision
+use: <float|float2|float3|float4> decimate(<float|float2|float3|float4> value, <float|float2|float3|float4> precision)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float decimate(float v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float2 p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float3 p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float4 p){ return floor(v*p)/p; }
+// End include: math/decimate.glsl
+// Included from: math/dist.glsl
+/*
+contributors: Shadi El Hajj
+description: Commonly used distance functions.
+options:
+- DIST_FNC: change the distance function, currently implemented are distEuclidean, distManhattan, distChebychev and distMinkowski
+- DIST_MINKOWSKI_P: the power of the Minkowski distance function (1.0 Manhattan, 2.0 Euclidean, Infinity Chebychev)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float distEuclidean(float2 a, float2 b) { return distance(a, b); }
+float distEuclidean(float3 a, float3 b) { return distance(a, b); }
+float distEuclidean(float4 a, float4 b) { return distance(a, b); }
+
+// https://en.wikipedia.org/wiki/Taxicab_geometry
+float distManhattan(float2 a, float2 b) { return abs(a.x - b.x) + abs(a.y - b.y); }
+float distManhattan(float3 a, float3 b) { return abs(a.x - b.x) + abs(a.y - b.y) + abs(a.z - b.z); }
+float distManhattan(float4 a, float4 b) { return abs(a.x - b.x) + abs(a.y - b.y) + abs(a.z - b.z) + abs(a.w - b.w); }
+
+// https://en.wikipedia.org/wiki/Chebyshev_distance
+float distChebychev(float2 a, float2 b) { return max(abs(a.x - b.x), abs(a.y - b.y)); }
+float distChebychev(float3 a, float3 b) { return max(abs(a.x - b.x), max(abs(a.y - b.y), abs(a.z - b.z))); }
+float distChebychev(float4 a, float4 b) { return max(abs(a.x - b.x), max(abs(a.y - b.y), max(abs(a.z - b.z), abs(a.w - b.w) ))); }
+
+// https://en.wikipedia.org/wiki/Minkowski_distance
+float distMinkowski(float2 a, float2 b) { return  pow(pow(abs(a.x - b.x), DIST_MINKOWSKI_P) + pow(abs(a.y - b.y), DIST_MINKOWSKI_P), 1.0 / DIST_MINKOWSKI_P); }
+float distMinkowski(float3 a, float3 b) { return  pow(pow(abs(a.x - b.x), DIST_MINKOWSKI_P) + pow(abs(a.y - b.y), DIST_MINKOWSKI_P) + pow(abs(a.z - b.z), DIST_MINKOWSKI_P), 1.0 / DIST_MINKOWSKI_P); }
+float distMinkowski(float4 a, float4 b) { return  pow(pow(abs(a.x - b.x), DIST_MINKOWSKI_P) + pow(abs(a.y - b.y), DIST_MINKOWSKI_P) + pow(abs(a.z - b.z), DIST_MINKOWSKI_P) + pow(abs(a.w - b.w), DIST_MINKOWSKI_P), 1.0 / DIST_MINKOWSKI_P); }
+
+float dist(float2 a, float2 b) { return DIST_FNC(a, b); }
+float dist(float3 a, float3 b) { return DIST_FNC(a, b); }
+float dist(float4 a, float4 b) { return DIST_FNC(a, b); }
+
+// End include: math/dist.glsl
+// Included from: math/frac.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: this file contains the definition of the floor function for float, float2, vec33, and float4 types, to match HLSL's behavior.
+use: <float|float2|float3|float4> frac(<float|float2|float3|float4> X)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: math/frac.glsl
+// Included from: math/gain.glsl
+/*
+contributors: Inigo Quiles
+description: |
+    Remapping the unit interval into the unit interval by expanding the sides and compressing the center, and keeping 1/2 mapped to 1/2, that can be done with the gain() function. From https://iquilezles.org/articles/functions/
+use: <float> gain(<float> x, <float> k)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float gain(float x, float k) {
+    float a = 0.5 * pow(2.0*((x<0.5)? x : 1.0-x), k);
+    return (x < 0.5) ? a : 1.0-a;
+}
+// End include: math/gain.glsl
+// Included from: math/gaussian.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: gaussian coefficient
+use: <float4|float3|float2|float> gaussian(<float> sigma, <float4|float3|float2|float> d)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_gaussian.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gaussian(float d, float s) { return exp(-(d*d) / (2.0 * s*s)); }
+float gaussian( float2 d, float s) { return exp(-( d.x*d.x + d.y*d.y) / (2.0 * s*s)); }
+float gaussian( float3 d, float s) { return exp(-( d.x*d.x + d.y*d.y + d.z*d.z ) / (2.0 * s*s)); }
+float gaussian( float4 d, float s) { return exp(-( d.x*d.x + d.y*d.y + d.z*d.z + d.w*d.w ) / (2.0 * s*s)); }
+// End include: math/gaussian.glsl
+// Included from: math/grad4.glsl
+/*
+contributors: [Stefan Gustavson, Ian McEwan]
+description: grad4, used for snoise(float4 v)
+use: grad4(<float> j, <float4> ip)
+*/
+
+float4 grad4(float j, float4 ip) {
+    const float4 ones = float4(1.0, 1.0, 1.0, -1.0);
+    float4 p,s;
+    p.xyz = floor( fract (float3(j) * ip.xyz) * 7.0) * ip.z - 1.0;
+    p.w = 1.5 - dot(abs(p.xyz), ones.xyz);
+    s = float4(lessThan(p, float4(0.0)));
+    p.xyz = p.xyz + (s.xyz*2.0 - 1.0) * s.www;
+    return p;
+}
+
+// End include: math/grad4.glsl
+// Included from: math/highPass.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: bias high pass
+use: <float> highPass(<float> value, <float> bias)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float highPass(in float v, in float b) { return max(v - b, 0.0) / (1.0 - b); }
+
+// End include: math/highPass.glsl
+// Included from: math/inside.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: does the position lie within the triangle
+use:
+    - bool inside(<float|float2|float3> value, <float|float2|float3> min, <float|float2|float3> max)
+    - bool inside(<float2|float3> value, <float4|AABB> aabb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+bool inside(float _x, float _min, float _max) {
+    return !(_x < _min || _x > _max);
+}
+
+bool inside(float2 _v, float2 _min, float2 _max) {
+    return !(_v.x < _min.x || _v.x > _max.x ||
+             _v.y < _min.y || _v.y > _max.y);
+}
+
+bool inside(float3 _v, float3 _min, float3 _max) {
+    return !(_v.x < _min.x || _v.x > _max.x ||
+             _v.y < _min.y || _v.y > _max.y ||
+             _v.z < _min.z || _v.z > _max.z);
+}
+
+bool inside(float2 _v, float4 _aabb) {
+    return inside(_v, _aabb.xy, _aabb.zw);
+}
+
+// End include: math/inside.glsl
+// Included from: math/invCubic.glsl
+/*
+contributors: Inigo Quiles
+description: inverse cubic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> invCubic(<float|float2|float3|float4> value);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float invCubic(const in float v) { return 0.5-sin(asin(1.0-2.0*v)/3.0); }
+float2  invCubic(const in float2 v)  { return 0.5-sin(asin(1.0-2.0*v)/3.0); }
+float3  invCubic(const in float3 v)  { return 0.5-sin(asin(1.0-2.0*v)/3.0); }
+float4  invCubic(const in float4 v)  { return 0.5-sin(asin(1.0-2.0*v)/3.0); }
+// End include: math/invCubic.glsl
+// Included from: math/inverse.glsl
+/*
+contributors: Mikola Lysenko
+description: inverse matrixes
+use: <float|float2x2|float3x3|float4x4> inverse(in <float|float2x2|float3x3|float4x4> m)
+*/
+
+// End include: math/inverse.glsl
+// Included from: math/invQuartic.glsl
+/*
+contributors: Inigo Quiles
+description: inverse quartic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> invQuartic(<float|float2|float3|float4> value);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float invQuartic(const in float v) { return sqrt(1.0-sqrt(1.0-v)); }
+float2  invQuartic(const in float2 v)  { return sqrt(1.0-sqrt(1.0-v)); }
+float3  invQuartic(const in float3 v)  { return sqrt(1.0-sqrt(1.0-v)); }
+float4  invQuartic(const in float4 v)  { return sqrt(1.0-sqrt(1.0-v)); }
+// End include: math/invQuartic.glsl
+// Included from: math/lengthSq.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Squared length
+use: <float4|float3|float2> lengthSq(<float4|float3|float2> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float lengthSq(in float2 v) { return dot(v, v); }
+float lengthSq(in float3 v) { return dot(v, v); }
+float lengthSq(in float4 v) { return dot(v, v); }
+
+// End include: math/lengthSq.glsl
+// Included from: math/lerp.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: expands mix to linearly mix more than two values
+use: <float|float2|float3|float4> lerp(<float|float2|float3|float4> a, <float|float2|float3|float4> b, <float|float2|float3|float4> c [, <float|float2|float3|float4> d], <float> pct)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: math/lerp.glsl
+// Included from: math/map.glsl
+/*
+contributors: Johan Ismael
+description: Map a v between one range to another.
+use: <float|float2|float3|float4> map(<float|float2|float3|float4> v, <float|float2|float3|float4> inMin, <float|float2|float3|float4> inMax, <float|float2|float3|float4> outMin, <float|float2|float3|float4> outMax)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float map(float v, float iMin, float iMax ) { return (v-iMin)/(iMax-iMin); }
+float2 map(float2 v, float2 iMin, float2 iMax ) { return (v-iMin)/(iMax-iMin); }
+float3 map(float3 v, float3 iMin, float3 iMax ) { return (v-iMin)/(iMax-iMin); }
+float4 map(float4 v, float4 iMin, float4 iMax ) { return (v-iMin)/(iMax-iMin); }
+
+float map(in float v, in float iMin, in float iMax, in float oMin, in float oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }
+float2 map(in float2 v, in float2 iMin, in float2 iMax, in float2 oMin, in float2 oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }
+float3 map(in float3 v, in float3 iMin, in float3 iMax, in float3 oMin, in float3 oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }
+float4 map(in float4 v, in float4 iMin, in float4 iMax, in float4 oMin, in float4 oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }
+
+// End include: math/map.glsl
+// Included from: math/mirror.glsl
+/*
+contributors: Ian Heisters
+description: Transforms the input signal into a triangle wave. For instance, if x goes between 0 and 2, the returned value will go from 0 to 1, and then 1 to 0 in a triangle shape.
+use: <float|float2> mirror(<float|float2> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float mirror(in float x) {
+    float f = fract(x);
+    float m = floor(mod(x, 2.));
+    float fm = f * m;
+    return f + m - fm * 2.;
+}
+
+float2 mirror(in float2 v) {
+    float2 f = fract(v);
+    float2 m = floor(mod(v, 2.));
+    float2 fm = f * m;
+    return f + m - fm * 2.;
+}
+
+// End include: math/mirror.glsl
+// Included from: math/mmax.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: extend GLSL Max function to add more arguments
+use:
+    - <float> mmax(<float> A, <float> B, <float> C[, <float> D])
+    - <float2|float3|float4> mmax(<float2|float3|float4> A)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float mmax(in float a, in float b) { return max(a, b); }
+float mmax(in float a, in float b, in float c) { return max(a, max(b, c)); }
+float mmax(in float a, in float b, in float c, in float d) { return max(max(a, b), max(c, d)); }
+float mmax(const float2 v) { return max(v.x, v.y); }
+float mmax(const float3 v) { return mmax(v.x, v.y, v.z); }
+float mmax(const float4 v) { return mmax(v.x, v.y, v.z, v.w); }
+
+// End include: math/mmax.glsl
+// Included from: math/mmin.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: extend GLSL min function to add more arguments
+use:
+    - min(<float> A, <float> B, <float> C[, <float> D])
+    - min(<float2|float3|float4> A)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float mmin(const float v) { return v; }
+float mmin(in float a, in float b) { return min(a, b); }
+float mmin(in float a, in float b, in float c) { return min(a, min(b, c)); }
+float mmin(in float a, in float b, in float c, in float d) { return min(min(a,b), min(c, d)); }
+
+float mmin(const float2 v) { return min(v.x, v.y); }
+float mmin(const float3 v) { return mmin(v.x, v.y, v.z); }
+float mmin(const float4 v) { return mmin(v.x, v.y, v.z, v.w); }
+
+// End include: math/mmin.glsl
+// Included from: math/mod2.glsl
+/*
+contributors: Mercury
+description: |
+    Two dimensional modulus, returns the remainder of a division of two vectors.
+    Found at in Mercury's library https://mercury.sexy/hg_sdf/
+use: <float2> mod2(<float2> x, <float2> size)
+*/
+
+float2 mod2(inout float2 p, float s) {
+    float2 c = floor((p + s*0.5)/s);
+    p = mod(p + s*0.5,s) - s*0.5;
+    return c;
+}
+
+float2 mod2(inout float2 p, float2 s) {
+    float2 c = floor((p + s*0.5)/s);
+    p = mod(p + s*0.5,s) - s*0.5;
+    return c;
+}
+
+// End include: math/mod2.glsl
+// Included from: math/mod289.glsl
+/*
+contributors: [Stefan Gustavson, Ian McEwan]
+description: modulus of 289
+use: <float|float2|float3|float4> mod289(<float|float2|float3|float4> x)
+*/
+
+float mod289(const in float x) { return x - floor(x * (1. / 289.)) * 289.; }
+float2 mod289(const in float2 x) { return x - floor(x * (1. / 289.)) * 289.; }
+float3 mod289(const in float3 x) { return x - floor(x * (1. / 289.)) * 289.; }
+float4 mod289(const in float4 x) { return x - floor(x * (1. / 289.)) * 289.; }
+
+// End include: math/mod289.glsl
+// Already included or not found: math/nyquist.glsl
+// Included from: math/pack.glsl
+/*
+contributors: Ricardo Caballero
+description: |
+    Pack a float into a 4D vector. From https://github.com/mrdoob/three.js/blob/acdda10d5896aa10abdf33e971951dbf7bd8f074/src/renderers/shaders/ShaderChunk/packing.glsl
+use: <float4> pack(<float> v)
+*/
+
+const float PackUpscale = 256. / 255.; // fraction -> 0..1 (including 1)
+const float UnpackDownscale = 255. / 256.; // 0..1 -> fraction (excluding 1)
+const float3 PackFactors = float3( 256. * 256. * 256., 256. * 256.,  256. );
+const float4 UnpackFactors = UnpackDownscale / float4( PackFactors, 1. );
+const float ShiftRight8 = 1. / 256.;
+
+float4 pack( const in float v ) {
+	float4 r = float4( fract( v * PackFactors ), v );
+	r.yzw -= r.xyz * ShiftRight8; // tidy overflow
+	return r * PackUpscale;
+}
+
+// End include: math/pack.glsl
+// Included from: math/parabola.glsl
+/*
+contributors: Inigo Quiles
+description: |
+    A nice choice to remap the 0..1 interval into 0..1, such that the corners are mapped to 0 and the center to 1. You can then rise the parabolar to a power k to control its shape. From https://iquilezles.org/articles/functions/
+use: <float> parabola(<float> x, <float> k)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float parabola(const in float x, const in float k ) { return pow( 4.0*x*(1.0-x), k ); }
+// End include: math/parabola.glsl
+// Included from: math/permute.glsl
+// Already included or not found: mod289.glsl
+
+/*
+contributors: [Stefan Gustavson, Ian McEwan]
+description: permute
+use: <float|float2|float3|float4> permute(<float|float2|float3|float4> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float permute(const in float v) { return mod289(((v * 34.0) + 1.0) * v); }
+float2 permute(const in float2 v) { return mod289(((v * 34.0) + 1.0) * v); }
+float3 permute(const in float3 v) { return mod289(((v * 34.0) + 1.0) * v); }
+float4 permute(const in float4 v) { return mod289(((v * 34.0) + 1.0) * v); }
+
+// End include: math/permute.glsl
+// Included from: math/pow2.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: power of 2
+use: <float|float2|float3|float4> pow2(<float|float2|float3|float4> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float pow2(const in float v) { return v * v; }
+float2 pow2(const in float2 v) { return v * v; }
+float3 pow2(const in float3 v) { return v * v; }
+float4 pow2(const in float4 v) { return v * v; }
+
+// End include: math/pow2.glsl
+// Included from: math/pow3.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: power of 3
+use: <float|float2|float3|float4> pow3(<float|float2|float3|float4> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float pow3(const in float v) { return v * v * v; }
+float2 pow3(const in float2 v) { return v * v * v; }
+float3 pow3(const in float3 v) { return v * v * v; }
+float4 pow3(const in float4 v) { return v * v * v; }
+
+// End include: math/pow3.glsl
+// Included from: math/pow5.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: power of 5
+use: <float|float2|float3|float4> pow5(<float|float2|float3|float4> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float pow5(const in float v) {
+    float v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float2 pow5(const in float2 v) {
+    float2 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float3 pow5(const in float3 v) {
+    float3 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float4 pow5(const in float4 v) {
+    float4 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+// End include: math/pow5.glsl
+// Included from: math/pow7.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: power of 7
+use: <float|float2|float3|float4> pow7(<float|float2|float3|float4> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float pow7(const in float v) { return v * v * v * v * v * v * v; }
+float2 pow7(const in float2 v) { return v * v * v * v * v * v * v; }
+float3 pow7(const in float3 v) { return v * v * v * v * v * v * v; }
+float4 pow7(const in float4 v) { return v * v * v * v * v * v * v; }
+
+// End include: math/pow7.glsl
+// Included from: math/powFast.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: fast approximation to pow()
+use: <float> powFast(<float> x, <float> exp)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float powFast(const in float a, const in float b) { return a / ((1. - b) * a + b); }
+
+// End include: math/powFast.glsl
+// Included from: math/quartic.glsl
+/*
+contributors: Inigo Quiles
+description: quartic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> quartic(<float|float2|float3|float4> value);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float quartic(const in float v) { return v*v*(2.0-v*v); }
+float2  quartic(const in float2 v)  { return v*v*(2.0-v*v); }
+float3  quartic(const in float3 v)  { return v*v*(2.0-v*v); }
+float4  quartic(const in float4 v)  { return v*v*(2.0-v*v); }
+
+// End include: math/quartic.glsl
+// Included from: math/quat.glsl
+// Included from: quat/mul.glsl
+// Included from: type.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: quaternion type
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: type.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Quaternion multiplication. Based on http://mathworld.wolfram.com/Quaternion.html'
+use: <QUAT> quatMul(<QUAT> a, <QUAT> b)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+QUAT quatMul(QUAT q1, QUAT q2) {
+    return QUAT(
+        q2.xyz * q1.w + q1.xyz * q2.w + cross(q1.xyz, q2.xyz),
+        q1.w * q2.w - dot(q1.xyz, q2.xyz)
+    );
+}
+
+QUAT quatMul(QUAT q, float s) { return QUAT(q.xyz * s, q.w * s); }
+// End include: quat/mul.glsl
+// Included from: quat/identity.glsl
+// Already included or not found: type.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns the identity quaternion
+use: <QUAT> QUAT_IDENTITY
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: quat/identity.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    creates a quaternion (QUAT) from a given radian of rotation about a given axis or from a given forward vector and up vector
+use:
+    - <QUAT> quat(<float3> axis, <float> r)
+    - <QUAT> quat(<float3> forward [, <float3> up])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// A given r of rotation about a given axis
+QUAT quat(float3 axis, float r) {
+    float sn = sin(r * 0.5);
+    float cs = cos(r * 0.5);
+    return QUAT(axis * sn, cs);
+}
+
+QUAT quat(float3 f, float3 up) {
+    float3 right = normalize(cross(f, -up));
+    up = normalize(cross(f, right));
+
+    float m00 = right.x;
+    float m01 = right.y;
+    float m02 = right.z;
+    float m10 = up.x;
+    float m11 = up.y;
+    float m12 = up.z;
+    float m20 = f.x;
+    float m21 = f.y;
+    float m22 = f.z;
+
+    float num8 = (m00 + m11) + m22;
+    QUAT q = QUAT_IDENTITY;
+    if (num8 > 0.0) {
+        float num = sqrt(num8 + 1.0);
+        q.w = num * 0.5;
+        num = 0.5 / num;
+        q.x = (m12 - m21) * num;
+        q.y = (m20 - m02) * num;
+        q.z = (m01 - m10) * num;
+        return q;
+    }
+
+    if ((m00 >= m11) && (m00 >= m22)) {
+        float num7 = sqrt(((1.0 + m00) - m11) - m22);
+        float num4 = 0.5 / num7;
+        q.x = 0.5 * num7;
+        q.y = (m01 + m10) * num4;
+        q.z = (m02 + m20) * num4;
+        q.w = (m12 - m21) * num4;
+        return q;
+    }
+
+    if (m11 > m22) {
+        float num6 = sqrt(((1.0 + m11) - m00) - m22);
+        float num3 = 0.5 / num6;
+        q.x = (m10 + m01) * num3;
+        q.y = 0.5 * num6;
+        q.z = (m21 + m12) * num3;
+        q.w = (m20 - m02) * num3;
+        return q;
+    }
+
+    float num5 = sqrt(((1.0 + m22) - m00) - m11);
+    float num2 = 0.5 / num5;
+    q.x = (m20 + m02) * num2;
+    q.y = (m21 + m12) * num2;
+    q.z = 0.5 * num5;
+    q.w = (m01 - m10) * num2;
+    return q;
+}
+
+QUAT quat(float3 f) { return quat(f, float3(0.0, 1.0, 0.0)); }
+
+// End include: math/quat.glsl
+// Included from: math/quintic.glsl
+/*
+contributors: Inigo Quiles
+description: quintic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> quintic(<float|float2|float3|float4> value);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float quintic(const in float v) { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float2  quintic(const in float2 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float3  quintic(const in float3 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float4  quintic(const in float4 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+
+// End include: math/quintic.glsl
+// Included from: math/rotate2d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 2x2 rotation matrix
+use: <float2x2> rotate2d(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2x2 rotate2d(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float2x2(c, -s, s, c);
+}
+
+// End include: math/rotate2d.glsl
+// Included from: math/rotate3d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3d(<float3> axis, <float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3d(in float3 a, const in float r) {
+    a = normalize(a);
+    float s = sin(r);
+    float c = cos(r);
+    float oc = 1.0 - c;
+    float3 col1 = float3(oc * a.x * a.x + c, oc * a.x * a.y + a.z * s, oc * a.z * a.x - a.y * s);
+    float3 col2 = float3(oc * a.x * a.y - a.z * s, oc * a.y * a.y + c, oc * a.y * a.z + a.x * s);
+    float3 col3 = float3(oc * a.z * a.x + a.y * s, oc * a.y * a.z - a.x * s, oc * a.z * a.z + c);
+    return float3x3(col1, col2, col3);
+}
+
+// End include: math/rotate3d.glsl
+// Included from: math/rotate3dX.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dX(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dX(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(1.0,0.0,0.0),
+                float3(0.0,c,s),
+                float3(0.0,-s,c));
+}
+
+// End include: math/rotate3dX.glsl
+// Included from: math/rotate3dY.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dY(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dY(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(c,0.,-s),
+                float3(0.,1.,0.),
+                float3(s,0.,c));
+}
+
+// End include: math/rotate3dY.glsl
+// Included from: math/rotate3dZ.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dZ(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dZ(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(c,s,0.),
+                float3(-s,c,0.),
+                float3(0.,0.,1.));
+}
+
+// End include: math/rotate3dZ.glsl
+// Included from: math/rotate4d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 rotation matrix
+use: <float4x4> rotate4d(<float3> axis, <float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 rotate4d(in float3 a, const in float r) {
+    a = normalize(a);
+    float s = sin(r);
+    float c = cos(r);
+    float oc = 1.0 - c;
+    float4 col1 = float4(oc * a.x * a.x + c, oc * a.x * a.y + a.z * s, oc * a.z * a.x - a.y * s, 0.0);
+    float4 col2 = float4(oc * a.x * a.y - a.z * s, oc * a.y * a.y + c, oc * a.y * a.z + a.x * s, 0.0);
+    float4 col3 = float4(oc * a.z * a.x + a.y * s, oc * a.y * a.z - a.x * s, oc * a.z * a.z + c, 0.0);
+    float4 col4 = float4(0.0, 0.0, 0.0, 1.0);
+    return float4x4(col1, col2, col3, col4);
+}
+
+// End include: math/rotate4d.glsl
+// Included from: math/rotate4dX.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 rotation matrix
+use: <float4x4> rotate4dX(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 rotate4dX(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float4x4(float4(1.,0.,0.,0),
+                float4(0.,c,s,0.),
+                float4(0.,-s,c,0.),
+                float4(0.,0.,0.,1.));
+}
+
+// End include: math/rotate4dX.glsl
+// Included from: math/rotate4dY.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 rotation matrix
+use: <float4x4> rotate4dY(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 rotate4dY(in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float4x4(float4(c,0.,-s,0),
+                float4(0.,1.,0.,0.),
+                float4(s,0.,c,0.),
+                float4(0.,0.,0.,1.));
+}
+
+// End include: math/rotate4dY.glsl
+// Included from: math/rotate4dZ.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 rotation matrix
+use: <float4x4> rotate4dZ(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 rotate4dZ(in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float4x4(float4(cos(r),sin(r),0.,0),
+                float4(-sin(r),cos(r),0.,0.),
+                float4(0.,0.,1.,0.),
+                float4(0.,0.,0.,1.));
+}
+
+// End include: math/rotate4dZ.glsl
+// Included from: math/round.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: round a value to the nearest integer
+use: <float|float2|float3|float4> round(<float|float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float round(float x) { return sign(x)*floor(abs(x)+0.5); }
+float2 round(float2 x) { return sign(x)*floor(abs(x)+0.5); }
+float3 round(float3 x) { return sign(x)*floor(abs(x)+0.5); }
+float4 round(float4 x) { return sign(x)*floor(abs(x)+0.5); }
+// End include: math/round.glsl
+// Already included or not found: math/saturate.glsl
+// Included from: math/saturateMediump.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and the medium precision max (65504.0) for floating points
+use: <float|float2|float3|float4> saturateMediump(<float|float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: math/saturateMediump.glsl
+// Included from: math/scale2d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 2x2 scale matrix
+use:
+    - <float2x2> scale2d(<float|float2> radians)
+    - <float2x2> scale2d(<float> x, <float> y)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2x2 scale2d(float s) { return float2x2(s, 0.0, 0.0, s); }
+float2x2 scale2d(float2 s) { return float2x2(s.x, 0.0, 0.0, s.y); }
+float2x2 scale2d(float x, float y) { return float2x2(x, 0.0, 0.0, y); }
+// End include: math/scale2d.glsl
+// Included from: math/scale3d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 scale matrix
+use:
+    - <float3x3> scale3d(<float|float3> radians)
+    - <float3x3> scale3d(<float> x, <float> y, <float> z)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 scale3d(float s) {
+    return float3x3(s, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, s);
+}
+
+float3x3 scale3d(float x, float y, float z) {
+    return float3x3(x, 0.0, 0.0, 0.0, y, 0.0, 0.0, 0.0, z);
+}
+
+float3x3 scale3d(float3 s) {
+    return float3x3(s.x, 0.0, 0.0, 0.0, s.y, 0.0, 0.0, 0.0, s.z);
+}
+
+// End include: math/scale3d.glsl
+// Included from: math/scale4d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 scale matrix
+use:
+    - <float4x4> scale4d(<float|float3|float4> radians)
+    - <float4x4> scale4d(<float> x, <float> y, <float> z [, <float> w])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 scale4d(float s) {
+    return float4x4(s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, s, 0.0, 0.0, 0.0, 0.0, 1.0);
+}
+
+float4x4 scale4d(float x, float y, float z) {
+    return float4x4(x, 0.0, 0.0, 0.0, 0.0, y, 0.0, 0.0, 0.0, 0.0, z, 0.0, 0.0, 0.0, 0.0, 1.0);
+}
+
+float4x4 scale4d(float x, float y, float z, float w) {
+    return float4x4(x, 0.0, 0.0, 0.0, 0.0, y, 0.0, 0.0, 0.0, 0.0, z, 0.0, 0.0, 0.0, 0.0, w);
+}
+
+float4x4 scale4d(float3 s) {
+    return float4x4(s.x, 0.0, 0.0, 0.0, 0.0, s.y, 0.0, 0.0, 0.0, 0.0, s.z, 0.0, 0.0, 0.0, 0.0, 1.0);
+}
+
+float4x4 scale4d(float4 s) {
+    return float4x4(s.x, 0.0, 0.0, 0.0, 0.0, s.y, 0.0, 0.0, 0.0, 0.0, s.z, 0.0, 0.0, 0.0, 0.0, s.w);
+}
+
+// End include: math/scale4d.glsl
+// Included from: math/select.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Returns A when cond is true, and B otherwise. This is in part to bring a compatibility layer with WGSL \n"
+use: <float|float2|float3|float4> select(<float|float2|float3|float4> A, <float|float2|float3|float4> B, <bool> cond)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+int select(int A, int B, bool cond) { return cond ? A : B; }
+float select(float A, float B, bool cond) { return cond ? A : B; }
+float2 select(float2 A, float2 B, bool cond) { return cond ? A : B; }
+float3 select(float3 A, float3 B, bool cond) { return cond ? A : B; }
+float4 select(float4 A, float4 B, bool cond) { return cond ? A : B; }
+// End include: math/select.glsl
+// Included from: math/smootherstep.glsl
+// Already included or not found: saturate.glsl
+// Already included or not found: quintic.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: quintic polynomial step function
+use: <float|float2|float3|float4> smoothstep(<float|float2|float3|float4> in, <float|float2|float3|float4> out, <float|float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float smootherstep(float a, float b, float v) { return quintic( saturate( (v - a)/(b - a) )); }
+float2  smootherstep(float2  a, float2  b, float2  v) { return quintic( saturate( (v - a)/(b - a) )); }
+float3  smootherstep(float3  a, float3  b, float3  v) { return quintic( saturate( (v - a)/(b - a) )); }
+float4  smootherstep(float4  a, float4  b, float4  v) { return quintic( saturate( (v - a)/(b - a) )); }
+// End include: math/smootherstep.glsl
+// Included from: math/sum.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Sum elements of a vector
+use: <float> sum(<float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sum( float v ) { return v; }
+float sum( float2 v ) { return v.x+v.y; }
+float sum( float3 v ) { return v.x+v.y+v.z; }
+float sum( float4 v ) { return v.x+v.y+v.z+v.w; }
+
+// End include: math/sum.glsl
+// Included from: math/taylorInvSqrt.glsl
+/*
+contributors: [Stefan Gustavson, Ian McEwan]
+description: Fast, accurate inverse square root.
+use: <float|float2|float3|float4> taylorInvSqrt(<float|float2|float3|float4> x)
+*/
+
+float taylorInvSqrt(in float r) { return 1.79284291400159 - 0.85373472095314 * r; }
+float2 taylorInvSqrt(in float2 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+float3 taylorInvSqrt(in float3 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+float4 taylorInvSqrt(in float4 r) { return 1.79284291400159 - 0.85373472095314 * r; }
+// End include: math/taylorInvSqrt.glsl
+// Included from: math/toMat4.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: given a 3x3 returns a 4x4
+use: <float4x4> toMat4(<float3x3> m)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 toMat4(float3x3 m) {
+    return float4x4(float4(m[0], 0.0),
+                float4(m[1], 0.0),
+                float4(m[2], 0.0),
+                float4(0.0, 0.0, 0.0, 1.0) );
+}
+// End include: math/toMat4.glsl
+// Included from: math/translate4d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 translate matrix
+use:
+    - <float4x4> translate4d(<float3> t)
+    - <float4x4> translate4d(<float> x, <float> y, <float> z)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 translate4d(float3 t) {
+    return float4x4(1.0, 0.0, 0.0, t.x, 0.0, 1.0, 0.0, t.y, 0.0, 0.0, 1.0, t.z, 0.0, 0.0, 0.0, 1.0);
+}
+
+float4x4 translate4d(float x, float y, float z) {
+    return float4x4(1.0, 0.0, 0.0, x, 0.0, 1.0, 0.0, y, 0.0, 0.0, 1.0, z, 0.0, 0.0, 0.0, 1.0);
+}
+
+// End include: math/translate4d.glsl
+// Included from: math/transpose.glsl
+/*
+contributors: Mikola Lysenko
+description: transpose matrixes
+use: <float3x3|float4x4> transpose(in <float3x3|float4x4> m)
+*/
+
+// End include: math/transpose.glsl
+// Included from: math/unpack.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Unpack a 3D vector into a float. Default base is 256.0
+use: <float> unpack(<float3> v, [, <float> base])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// https://github.com/mrdoob/three.js/blob/acdda10d5896aa10abdf33e971951dbf7bd8f074/src/renderers/shaders/ShaderChunk/packing.glsl
+const float PackUpscale = 256. / 255.; // fraction -> 0..1 (including 1)
+const float UnpackDownscale = 255. / 256.; // 0..1 -> fraction (excluding 1)
+const float3 PackFactors = float3( 256. * 256. * 256., 256. * 256.,  256. );
+const float4 UnpackFactors = UnpackDownscale / float4( PackFactors, 1. );
+const float ShiftRight8 = 1. / 256.;
+
+float unpack8(float3 v) {
+    float3 f = float3( 8.0, 8.0 * 8.0, 8.0 * 8.0 * 8.0 );
+    return dot(v, f) / 512.0;
+}
+
+float unpack16(float3 v) {
+    float3 f = float3( 16.0, 16.0 * 16.0, 16.0 * 16.0 * 16.0 );
+    return dot(v, f) / 4096.0;
+}
+
+float unpack32(float3 v) {
+    float3 f = float3( 32.0, 32.0 * 32.0, 32.0 * 32.0 * 32.0 );
+    return dot(v, f) / 32768.0;
+}
+
+float unpack64(float3 v) {
+    float3 f = float3( 64.0, 64.0 * 64.0, 64.0 * 64.0 * 64.0 );
+    return dot(v, f) / 262144.0;
+}
+
+float unpack128(float3 v) {
+    float3 f = float3( 128.0, 128.0 * 128.0, 128.0 * 128.0 * 128.0 );
+    return dot(v, f) / 2097152.0;
+}
+
+float unpack256(float3 v) {
+    float3 f = float3( 256.0, 256.0 * 256.0, 256.0 * 256.0 * 256.0 );
+    return dot(v, f) / 16581375.0;
+}
+
+float unpack(float3 v, float base) {
+    float base3 = base * base * base;
+    float3 f = float3( base, base * base, base3);
+    return dot(v, f) / base3;
+}
+
+float unpack(float3 v) {
+    return UNPACK_FNC(v);
+}
+
+// https://github.com/mrdoob/three.js/blob/acdda10d5896aa10abdf33e971951dbf7bd8f074/src/renderers/shaders/ShaderChunk/packing.glsl
+float unpack( const in float4 v ) {
+	return dot( v, UnpackFactors );
+}
+
+// End include: math/unpack.glsl
+// Included from: math/within.glsl
+/*
+contributors: Johan Ismael
+description: Similar to step but for an interval instead of a threshold. Returns 1 is x is between left and right, 0 otherwise
+use: <float> within(<float> _min, <float|float2|float3|float4> maxVal, <float|float2|float3|float4> x)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float within(in float x, in float _min, in float _max) {
+    return step(_min, x) * (1. - step(_max, x));
+}
+
+float within(in float2 x, in float2 _min, in float2 _max) {
+    float2 rta = step(_min, x) * (1. - step(_max, x));
+    return rta.x * rta.y;
+}
+
+float within(in float3 x, in float3 _min, in float3 _max) {
+    float3 rta = step(_min, x) * (1. - step(_max, x));
+    return rta.x * rta.y * rta.z;
+}
+
+float within(in float4 x, in float4 _min, in float4 _max) {
+    float4 rta = step(_min, x) * (1. - step(_max, x));
+    return rta.x * rta.y * rta.z * rta.w;
+}
+// End include: math/within.glsl

@@ -1,0 +1,13 @@
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pass a color in RGB and get it in YPbPr from http://www.equasys.de/colorconversion.html
+use: YPbPr2RGB(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 YPBPR2RGB = float3x3(1.0, 0.0, 1.575, 1.0, -0.187, -0.468, 1.0, 1.856, 0.0);
+
+float3 YPbPr2rgb(const in float3 rgb) { return YPBPR2RGB * rgb; }
+float4 YPbPr2rgb(const in float4 rgb) { return float4(YPbPr2rgb(rgb.rgb),rgb.a); }

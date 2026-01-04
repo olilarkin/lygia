@@ -1,0 +1,155 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float4 RANDOM_SCALE = float4(443.897, 441.423, .0973, .1099);
+
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+// Included from: random.glsl
+/*
+contributors: ["Patricio Gonzalez Vivo", "David Hoskins", "Inigo Quilez"]
+description: Pass a value and get some random normalize value between 0 and 1
+use: float random[2|3](<float|float2|float3> value)
+options:
+    - RANDOM_HIGHER_RANGE: for working with a range over 0 and 1
+    - RANDOM_SINLESS: Use sin-less random, which tolerates bigger values before producing pattern. From https://www.shadertoy.com/view/4djSRW
+    - RANDOM_SCALE: by default this scale if for number with a big range. For producing good random between 0 and 1 use bigger range
+examples:
+    - /shaders/generative_random.frag
+license:
+    - MIT License (MIT) Copyright 2014, David Hoskins
+*/
+
+float random(in float x) {
+    return fract(sin(x) * 43758.5453);
+}
+
+float random(in float2 st) {
+    return fract(sin(dot(st.xy, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float random(in float3 pos) {
+    return fract(sin(dot(pos.xyz, float3(70.9898, 78.233, 32.4355))) * 43758.5453123);
+}
+
+float random(in float4 pos) {
+    float dot_product = dot(pos, float4(12.9898,78.233,45.164,94.673));
+    return fract(sin(dot_product) * 43758.5453);
+}
+
+float2 random2(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float2 p) {
+    float3 p3 = fract(p.xyx * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float3 p3) {
+    p3 = fract(p3 * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float3 random3(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yxz + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float3 p) {
+    p = fract(p * RANDOM_SCALE.xyz);
+    p += dot(p, p.yxz + 19.19);
+    return fract((p.xxy + p.yzz) * p.zyx);
+}
+
+float4 random4(float p) {
+    float4 p4 = fract(p * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float2 p) {
+    float4 p4 = fract(p.xyxy * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float3 p) {
+    float4 p4 = fract(p.xyzx * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float4 p4) {
+    p4 = fract(p4  * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+// End include: random.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Voronoi positions and distance to centroids
+use: <float3> voronoi(<float2> pos, <float> time)
+options:
+  VORONOI_RANDOM_FNC: nan
+examples:
+    - /shaders/generative_voronoi.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 voronoi(float2 uv, float time) {
+    float2 i_uv = floor(uv);
+    float2 f_uv = fract(uv);
+    float3 rta = float3(0.0, 0.0, 10.0);
+    for (int j=-1; j<=1; j++ ) {
+        for (int i=-1; i<=1; i++ ) {
+            float2 neighbor = float2(float(i),float(j));
+            float2 point = VORONOI_RANDOM_FNC(i_uv + neighbor);
+            point = 0.5 + 0.5 * sin(time + TAU * point);
+            float2 diff = neighbor + point - f_uv;
+            float dist = length(diff);
+            if ( dist < rta.z ) {
+                rta.xy = point;
+                rta.z = dist;
+            }
+        }
+    }
+    return rta;
+}
+
+float3 voronoi(float2 p)  { return voronoi(p, 0.0); }
+float3 voronoi(float3 p)  { return voronoi(p.xy, p.z); }

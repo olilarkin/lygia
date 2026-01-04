@@ -1,0 +1,89 @@
+const float SAMPLER_TYPE = sampler2D;
+const float GRAYSCOTT_ITERATIONS = 9;
+
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+original_author: Patricio Gonzalez Vivo
+description: Grayscott Reaction-Diffusion
+use: <float3> grayscott(<SAMPLER_TYPE> tex, <float2> st, <float2> pixel, <float> src [, <float> diffU, <float> diffV, <float> f, <float> k ])
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - GRAYSCOTT_ITERATIONS
+*/
+
+float3 grayscott(SAMPLER_TYPE tex, float2 st, float2 pixel, float src, float diffU, float diffV, float f, float k ) {
+
+    float kernel[9];
+    kernel[0] = 0.707106781;
+    kernel[1] = 1.0;
+    kernel[2] = 0.707106781;
+    kernel[3] = 1.0;
+    kernel[4] = -6.82842712;
+    kernel[5] = 1.0;
+    kernel[6] = 0.707106781;
+    kernel[7] = 1.0;
+    kernel[8] = 0.707106781;
+
+    float2 offset[9];
+    offset[0] = pixel * float2(-1.0,-1.0);
+    offset[1] = pixel * float2( 0.0,-1.0);
+    offset[2] = pixel * float2( 1.0,-1.0);
+
+    offset[3] = pixel * float2(-1.0,0.0);
+    offset[4] = pixel * float2( 0.0,0.0);
+    offset[5] = pixel * float2( 1.0,0.0);
+
+    offset[6] = pixel * float2(-1.0,1.0);
+    offset[7] = pixel * float2( 0.0,1.0);
+    offset[8] = pixel * float2( 1.0,1.0);
+
+    float2 current = SAMPLER_FNC(tex, st).rb;
+
+    float2 lap = float2(0.0);
+    for (int i=0; i < GRAYSCOTT_ITERATIONS; i++){
+        float2 tmp = SAMPLER_FNC(tex, st + offset[i]).rb;
+        lap += tmp * kernel[i];
+    }
+
+    float F  = f + src * 0.025 - 0.0005;
+    float K  = k + src * 0.025 - 0.0005;
+
+    float u  = current.r;
+    float v  = current.g + src * 0.5;
+
+    float uvv = u * v * v;
+
+    float du = diffU * lap.r - uvv + F * (1.0 - u);
+    float dv = diffV * lap.g + uvv - (F + K) * v;
+
+    u += du * 0.6;
+    v += dv * 0.6;
+    return float3(saturate(u), 1.0 - u/v, saturate(v));
+}
+
+float3 grayscott(SAMPLER_TYPE tex, float2 st, float2 pixel, float src) {
+    return grayscott(tex, st, pixel, src, 0.25, 0.05, 0.1, 0.063);
+}

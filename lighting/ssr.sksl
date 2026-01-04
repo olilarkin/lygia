@@ -1,0 +1,191 @@
+const float CAMERA_PROJECTION_MATRIX = u_projectionMatrix;
+const float SAMPLER_TYPE = sampler2D;
+const float CAMERA_NEAR_CLIP = u_cameraNearClip;
+const float CAMERA_FAR_CLIP = u_cameraFarClip;
+const float SSR_MAX_STEP = 500;
+const float SSR_MAX_DISTANCE = 180.0;
+
+// Included from: ../space/view2screenPosition.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: get screen coordinates from view position
+use: <float2> view2screenPosition(<float3> viewPosition )
+options:
+    - CAMERA_PROJECTION_MATRIX: float4x4 matrix with camera projection
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 view2screenPosition(float3 viewPosition){
+    float4 clip = CAMERA_PROJECTION_MATRIX * float4(viewPosition, 1.0);
+    return (clip.xy / clip.w + 1.0) * 0.5;
+}
+// End include: ../space/view2screenPosition.glsl
+// Included from: ../sdf/lineSDF.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+
+/*
+contributors: Inigo Quiles
+description: Segment SDF
+use: lineSDF(<float2> st, <float2> A, <float2> B)
+*/
+
+float lineSDF( in float2 st, in float2 a, in float2 b ) {
+    float2 b_to_a = b - a;
+    float2 to_a = st - a;
+    float h = saturate(dot(to_a, b_to_a)/dot(b_to_a, b_to_a));
+    return length(to_a - h * b_to_a );
+}
+
+float lineSDF(float3 p, float3 a, float3 b) {
+    //https://mathworld.wolfram.com/Point-LineDistance3-Dimensional.html
+    return length(cross(p - a, p - b))/length(b - a);
+}
+
+// End include: ../sdf/lineSDF.glsl
+// Included from: ../sdf/planeSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a plane
+use: <float> planeSDF( in <float3> pos, in <float2> h )
+*/
+
+float planeSDF( float3 p ) {
+   return p.y;
+}
+
+float planeSDF(float3 p, float3 planePoint, float3 planeNormal) {
+    return (dot(planeNormal, p) + dot(planeNormal, planePoint)) / length(planeNormal);
+}
+// End include: ../sdf/planeSDF.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: ScreenSpace Reflections
+use: <float> ssao(<SAMPLER_TYPE> texPosition, <SAMPLER_TYPE> texNormal, float2 <st> [, <float> radius, float <bias>])
+options:
+    - SSR_MAX_STEP: number max number of raymarching steps (int)
+    - SSR_MAX_DISTANCE: max distance (float)
+    - CAMERA_PROJECTION_MATRIX: camera projection float4x4 matrix
+    - CAMERA_NEAR_CLIP: camera near clip distance
+    - CAMERA_FAR_CLIP: camera far clip distance
+    - SSR_FRESNEL: if define scale the opacity based on the fresnel angle
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// #define SSR_FRESNEL
+
+float2 ssr(SAMPLER_TYPE texPosition, SAMPLER_TYPE texNormal, float2 st, float2 pixel, inout float op, inout float dist) {
+    float3 viewPosition = SAMPLER_FNC(texPosition, st).xyz;
+    // if (-viewPosition.z >= CAMERA_FAR_CLIP)
+    //     return st;
+
+    float2 ssr_uv = st;
+    float thickness = 0.05;
+    float opacity = op;
+    op = 0.0;
+    dist = 0.0;
+
+    float3 viewNormal = SAMPLER_FNC(texNormal, st).xyz;
+
+    float3 viewIncidentDir = normalize(viewPosition);
+    float3 viewReflectDir = reflect(viewIncidentDir, viewNormal);
+    float maxReflectRayLen = SSR_MAX_DISTANCE / dot(-viewIncidentDir, viewNormal);
+
+    float3 d1viewPosition = viewPosition + viewReflectDir * maxReflectRayLen;
+    if (d1viewPosition.z > -CAMERA_NEAR_CLIP) {
+        //https://tutorial.math.lamar.edu/Classes/CalcIII/EqnsOfLines.aspx
+        float t = (-CAMERA_NEAR_CLIP - viewPosition.z)/viewReflectDir.z;
+        d1viewPosition = viewPosition + viewReflectDir * t;
+    }
+    float2 resolution = 1.0 / pixel;
+    float2 d0 = st * resolution;
+    float2 d1 = view2screenPosition(d1viewPosition) * resolution;
+
+    float totalLen = length(d1-d0);
+    float xLen = d1.x-d0.x;
+    float yLen = d1.y-d0.y;
+    float totalStep = max(abs(xLen),abs(yLen));
+    float xSpan = (xLen/totalStep);// * pixel.x;
+    float ySpan = (yLen/totalStep);// * pixel.y;
+
+    for (float i = 0.0; i < float(SSR_MAX_STEP); i++) {
+        if ( i >= totalStep)
+            break;
+
+        float2 xy = float2(d0.x + i*xSpan, d0.y + i*ySpan);
+        float2 uv = xy * pixel;
+
+        float3 vP = SAMPLER_FNC(texPosition, uv).xyz;
+        // if (-vP.z >= CAMERA_FAR_CLIP)
+            // continue;
+
+        // https://comp.nus.edu.sg/~lowkl/publications/lowk_persp_interp_techrep.pdf
+        float recipVPZ = 1.0/viewPosition.z;
+        float s = length(xy-d0)/totalLen;
+        float viewReflectRayZ = 1.0 / (recipVPZ + s * (1.0/d1viewPosition.z - recipVPZ) );
+
+        if (viewReflectRayZ <= vP.z) {
+            if (lineSDF(vP, viewPosition, d1viewPosition) <= max(0.0, thickness)) {
+                float3 vN = SAMPLER_FNC(texNormal, uv).xyz;
+
+                if (dot(viewReflectDir, vN) >= 0.0)
+                    continue;
+
+                dist = planeSDF(vP, viewPosition, viewNormal);
+                if (dist > SSR_MAX_DISTANCE)
+                    break;
+
+                dist = s;
+
+                op = opacity;
+
+                ssr_uv = uv;
+                break;
+            }
+        }
+    }
+
+    return ssr_uv;
+}
+
+float2 ssr(SAMPLER_TYPE texPosition, SAMPLER_TYPE texNormal, float2 st, float2 pixel, inout float op) {
+    float dist = 0.0;
+    return ssr(texPosition, texNormal, st, pixel, op, dist);
+}
+
+float3 ssr(SAMPLER_TYPE tex, SAMPLER_TYPE texPosition, SAMPLER_TYPE texNormal, float2 st, float2 pixel, float opacity) {
+    float3 color = SAMPLER_FNC(tex, st).rgb;
+    float dist = 0.0;
+    float2 uv = ssr(texPosition, texNormal, st, pixel, opacity, dist);
+    return mix(color, SAMPLER_FNC(tex, uv).rgb, opacity);
+}
+
+float3 ssr(SAMPLER_TYPE tex, SAMPLER_TYPE texPosition, SAMPLER_TYPE texNormal, float2 st, float2 pixel) {
+    return ssr(tex, texPosition, texNormal, st, pixel, 0.5);
+}

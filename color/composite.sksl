@@ -1,0 +1,250 @@
+// Included from: composite/compositeXor.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Xor Compositing
+use: <float4> compositeXor(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeXor(float src, float dst) {
+    return src * (1.0 - dst) + dst * (1.0 - src);
+}
+
+float3 compositeXor(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return srcColor * (1.0 - dstAlpha) + dstColor * (1.0 - srcAlpha);
+}
+
+float4 compositeXor(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+    result.rgb = compositeXor(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeXor(srcColor.a, dstColor.a);
+    return result;
+}
+
+// End include: composite/compositeXor.glsl
+// Included from: composite/destinationAtop.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Destination Atop Compositing
+use: <float4> compositeDestinationAtop(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeDestinationAtop(float src, float dst) {
+    return dst * src + src * (1.0 - dst);
+}
+
+float3 compositeDestinationAtop(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return dstColor * srcAlpha + srcColor * (1.0 - dstAlpha);
+}
+
+float4 compositeDestinationAtop(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeDestinationAtop(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeDestinationAtop(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/destinationAtop.glsl
+// Included from: composite/destinationIn.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Destination In Compositing
+use: <float4> compositeDestinationIn(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeDestinationIn(float src, float dst) {
+    return dst * src;
+}
+
+float3 compositeDestinationIn(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return dstColor * srcAlpha;
+}
+
+float4 compositeDestinationIn(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeDestinationIn(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeDestinationIn(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/destinationIn.glsl
+// Included from: composite/destinationOut.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Destination Out Compositing
+use: <float4> compositeDestinationOut(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeDestinationOut(float src, float dst) {
+    return dst * (1.0 - src);
+}
+
+float3 compositeDestinationOut(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return dstColor * (1.0 - srcAlpha);
+}
+
+float4 compositeDestinationOut(float4 srcColor, float4 dstColor)  {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeDestinationOut(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeDestinationOut(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/destinationOut.glsl
+// Included from: composite/destinationOver.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Destination Over Compositing
+use: <float4> compositeDestinationOver(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeDestinationOver(float src, float dst) {
+    return dst + src * (1.0 - dst);
+}
+
+float3 compositeDestinationOver(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return dstColor + srcColor * (1.0 - dstAlpha);
+}
+
+float4 compositeDestinationOver(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeDestinationOver(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeDestinationOver(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/destinationOver.glsl
+// Included from: composite/sourceAtop.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Source Atop Compositing
+use: <float4> compositeSourceAtop(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeSourceAtop(float src, float dst) {
+    return src * dst + dst * (1.0 - src);
+}
+
+float3 compositeSourceAtop(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return srcColor * dstAlpha + dstColor * (1.0 - srcAlpha);
+}
+
+float4 compositeSourceAtop(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeSourceAtop(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeSourceAtop(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/sourceAtop.glsl
+// Included from: composite/sourceIn.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Source In Compositing
+use: <float4> compositeSourceIn(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeSourceIn(float src, float dst) {
+    return src * dst;
+}
+
+float3 compositeSourceIn(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return srcColor * dstAlpha;
+}
+
+float4 compositeSourceIn(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeSourceIn(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeSourceIn(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/sourceIn.glsl
+// Included from: composite/sourceOut.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Source Out Compositing
+use: <float4> compositeSourceOut(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeSourceOut(float src, float dst) {
+    return src * (1.0 - dst);
+}
+
+float3 compositeSourceOut(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return srcColor * (1.0 - dstAlpha);
+}
+
+float4 compositeSourceOut(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeSourceOut(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeSourceOut(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/sourceOut.glsl
+// Included from: composite/sourceOver.glsl
+/*
+contributors: Patricio Gonzalez Vivo, Anton Marini
+description: Porter Duff Source Over Compositing
+use: <float4> compositeSourceOver(<float4> src, <float4> dst)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float compositeSourceOver(float src, float dst) {
+    return src + dst * (1.0 - src);
+}
+
+float3 compositeSourceOver(float3 srcColor, float3 dstColor, float srcAlpha, float dstAlpha) {
+    return srcColor * srcAlpha + dstColor * dstAlpha * (1.0 - srcAlpha);
+}
+
+float4 compositeSourceOver(float4 srcColor, float4 dstColor) {
+    float4 result = float4(0.0);
+
+    result.rgb = compositeSourceOver(srcColor.rgb, dstColor.rgb, srcColor.a, dstColor.a);
+    result.a = compositeSourceOver(srcColor.a, dstColor.a);
+
+    return result;
+}
+
+// End include: composite/sourceOver.glsl

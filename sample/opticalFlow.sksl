@@ -1,0 +1,77 @@
+const float SAMPLER_TYPE = sampler2D;
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float HCV_EPSILON = 1e-10;
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+// Included from: ../color/space/rgb2hsv.glsl
+/*
+contributors: Sam Hocevar
+description: Pass a color in RGB and get HSB color. From http://lolengine.net/blog/2013/07/27/rgb-to-hsv-in-glsl
+use: rgb2hsv(<float3|float4> color)
+*/
+
+float3 rgb2hsv(const in float3 c) {
+    float4 K = float4(0., -0.33333333333333333333, 0.6666666666666666666, -1.0);
+    float4 p = c.g < c.b ? float4(c.bg, K.wz) : float4(c.gb, K.xy);
+    float4 q = c.r < p.x ? float4(p.xyw, c.r) : float4(c.r, p.yzx);
+    float d = q.x - min(q.w, q.y);
+    return float3(abs(q.z + (q.w - q.y) / (6. * d + HCV_EPSILON)),
+                d / (q.x + HCV_EPSILON),
+                q.x);
+}
+float4 rgb2hsv(const in float4 c) { return float4(rgb2hsv(c.rgb), c.a); }
+// End include: ../color/space/rgb2hsv.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    sample an optical flow direction where the angle is encoded in the Hue and magnitude in the Saturation
+use: sampleFlow(<SAMPLER_TYPE> tex, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 sampleOpticalFlow(SAMPLER_TYPE tex, float2 st) {
+    float3 data = SAMPLEOPTICALFLOW_SAMPLE_FNC(tex, st);
+    float3 hsv = rgb2hsv(data.rgb);
+    float a = (hsv.x * 2.0 - 1.0) * PI;
+    return float2(cos(a), -sin(a)) * hsv.y;
+}
+
+float2 sampleOpticalFlow(SAMPLER_TYPE tex, float2 st, float2 resolution, float max_dist) { return sampleOpticalFlow(tex, st) * (max_dist / resolution); }

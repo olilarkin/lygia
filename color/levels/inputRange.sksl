@@ -1,0 +1,15 @@
+/*
+contributors: Johan Ismael
+description: |
+    Color input range adjustment similar to Levels adjustment tool in Photoshop
+    Adapted from Romain Dura (http://mouaif.wordpress.com/?p=94)
+use: levelsInputRange(<float3|float4> color, <float|float3> minInput, <float|float3> maxInput)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 levelsInputRange(in float3 v, in float3 iMin, in float3 iMax) { return min(max(v - iMin, float3(0.)) / (iMax - iMin), float3(1.)); }
+float4 levelsInputRange(in float4 v, in float3 iMin, in float3 iMax) { return float4(levelsInputRange(v.rgb, iMin, iMax), v.a); }
+float3 levelsInputRange(in float3 v, in float iMin, in float iMax) { return levelsInputRange(v, float3(iMin), float3(iMax)); }
+float4 levelsInputRange(in float4 v, in float iMin, in float iMax) { return float4(levelsInputRange(v.rgb, iMin, iMax), v.a); }

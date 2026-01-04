@@ -1,0 +1,61 @@
+// Included from: lighten.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Lighten blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendLighten(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendLighten(in float base, in float blend) {
+    return max(blend, base);
+}
+
+float3 blendLighten(in float3 base, in float3 blend) {
+    return float3(blendLighten(base.r, blend.r),
+                blendLighten(base.g, blend.g),
+                blendLighten(base.b, blend.b));
+}
+
+float3 blendLighten(in float3 base, in float3 blend, in float opacity) {
+    return (blendLighten(base, blend) * opacity + base * (1. - opacity));
+}
+
+// End include: lighten.glsl
+// Included from: darken.glsl
+/*
+contributors: Jamie Owen
+description: Photoshop Darken blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendDarken(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendDarken(in float base, in float blend) { return min(blend,base); }
+float3  blendDarken(in float3 base, in float3 blend) {
+    return float3(blendDarken(base.r, blend.r),
+                blendDarken(base.g, blend.g),
+                blendDarken(base.b, blend.b));
+}
+float3  blendDarken(in float3 base, in float3 blend, in float opacity) { return (blendDarken(base, blend) * opacity + base * (1. - opacity)); }
+
+// End include: darken.glsl
+
+/*
+contributors: Jamie Owen
+description: Photoshop Pin Light blend mode mplementations sourced from this article on https://mouaif.wordpress.com/2009/01/05/photoshop-math-with-glsl-shaders/
+use: blendPinLight(<float|float3> base, <float|float3> blend [, <float> opacity])
+license: MIT License (MIT) Copyright (c) 2015 Jamie Owen
+*/
+
+float blendPinLight(in float base, in float blend) {
+    return (blend < .5)? blendDarken(base, (2.*blend)): blendLighten(base, (2. * (blend - .5)));
+}
+
+float3 blendPinLight(in float3 base, in float3 blend) {
+    return float3(blendPinLight(base.r, blend.r),
+                blendPinLight(base.g, blend.g),
+                blendPinLight(base.b, blend.b));
+}
+
+float3 blendPinLight(in float3 base, in float3 blend, in float opacity) {
+    return (blendPinLight(base, blend) * opacity + base * (1. - opacity));
+}

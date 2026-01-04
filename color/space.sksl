@@ -1,0 +1,867 @@
+const float HCV_EPSILON = 1e-10;
+const float3 CIE_WHITE = float3(0.95045592705, 1.0, 1.08905775076);
+const float SRGB_EPSILON = 1e-10;
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+
+/*
+description: Include all available color spaces conversions
+*/
+
+// CMYK
+// Included from: space/cmyk2rgb.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert CMYK to RGB
+use: cmyk2rgb(<float4> cmyk)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 cmyk2rgb(const in float4 cmyk) {
+    float invK = 1.0 - cmyk.w;
+    return saturate(1.0-min(float3(1.0), cmyk.xyz * invK + cmyk.w));
+}
+// End include: space/cmyk2rgb.glsl
+// Included from: space/rgb2cmyk.glsl
+// Included from: ../../math/mmin.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: extend GLSL min function to add more arguments
+use:
+    - min(<float> A, <float> B, <float> C[, <float> D])
+    - min(<float2|float3|float4> A)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float mmin(const float v) { return v; }
+float mmin(in float a, in float b) { return min(a, b); }
+float mmin(in float a, in float b, in float c) { return min(a, min(b, c)); }
+float mmin(in float a, in float b, in float c, in float d) { return min(min(a,b), min(c, d)); }
+
+float mmin(const float2 v) { return min(v.x, v.y); }
+float mmin(const float3 v) { return mmin(v.x, v.y, v.z); }
+float mmin(const float4 v) { return mmin(v.x, v.y, v.z, v.w); }
+
+// End include: ../../math/mmin.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert CMYK to RGB
+use: rgb2cmyk(<float3|float4> rgba)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 rgb2cmyk(const in float3 rgb) {
+    float k = mmin(1.0 - rgb);
+    float invK = 1.0 - k;
+    float3 cmy = (1.0 - rgb - k) / invK;
+    cmy *= step(0.0, invK);
+    return saturate(float4(cmy, k));
+}
+// End include: space/rgb2cmyk.glsl
+
+// Gamma
+// Included from: space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from gamma to linear color space.
+use: gamma2linear(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gamma2linear(const in float v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float3 gamma2linear(const in float3 v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float4 gamma2linear(const in float4 v) {
+    return float4(gamma2linear(v.rgb), v.a);
+}
+
+// End include: space/gamma2linear.glsl
+// Included from: space/linear2gamma.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from linear to gamma color space.
+use: linear2gamma(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 linear2gamma(const in float3 v) {
+    // assume gamma 2.0
+    return sqrt(v);
+}
+
+float4 linear2gamma(const in float4 v) {
+    return float4(linear2gamma(v.rgb), v.a);
+}
+
+float linear2gamma(const in float v) {
+    // assume gamma 2.0
+    return sqrt(v);
+}
+
+// End include: space/linear2gamma.glsl
+
+// HSV
+// Included from: space/hsv2rgb.glsl
+// Already included or not found: ../../math/saturate.glsl
+// Included from: hue2rgb.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a hue value to a RGB float3 color.'
+use: <float3> hue2rgb(<float> hue)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 hue2rgb(const in float hue) {
+    float R = abs(hue * 6.0 - 3.0) - 1.0;
+    float G = 2.0 - abs(hue * 6.0 - 2.0);
+    float B = 2.0 - abs(hue * 6.0 - 4.0);
+    return saturate(float3(R,G,B));
+}
+// End include: hue2rgb.glsl
+/*
+contributors: Inigo Quiles
+description: |
+    Convert from HSV to linear RGB
+use: <float3|float4> hsv2rgb(<float3|float4> hsv)
+*/
+
+float3 hsv2rgb(const in float3 hsv) { return ((hue2rgb(hsv.x) - 1.0) * hsv.y + 1.0) * hsv.z; }
+float4 hsv2rgb(const in float4 hsv) { return float4(hsv2rgb(hsv.rgb), hsv.a); }
+// End include: space/hsv2rgb.glsl
+// Included from: space/rgb2hsv.glsl
+/*
+contributors: Sam Hocevar
+description: Pass a color in RGB and get HSB color. From http://lolengine.net/blog/2013/07/27/rgb-to-hsv-in-glsl
+use: rgb2hsv(<float3|float4> color)
+*/
+
+float3 rgb2hsv(const in float3 c) {
+    float4 K = float4(0., -0.33333333333333333333, 0.6666666666666666666, -1.0);
+    float4 p = c.g < c.b ? float4(c.bg, K.wz) : float4(c.gb, K.xy);
+    float4 q = c.r < p.x ? float4(p.xyw, c.r) : float4(c.r, p.yzx);
+    float d = q.x - min(q.w, q.y);
+    return float3(abs(q.z + (q.w - q.y) / (6. * d + HCV_EPSILON)),
+                d / (q.x + HCV_EPSILON),
+                q.x);
+}
+float4 rgb2hsv(const in float4 c) { return float4(rgb2hsv(c.rgb), c.a); }
+// End include: space/rgb2hsv.glsl
+
+// Kelvin
+// Included from: space/k2rgb.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Blackbody in kelvin to RGB. Range between 0.0 and 40000.0 Kelvin
+use: <float3> k2rgb(<float> wavelength)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 k2rgb(const in float t) {
+    float p = pow(t, -1.5);
+    float l = log(t);
+    float3 color = float3(
+        220000.0 * p + 0.5804,
+        0.3923 * l - 2.4431,
+        0.7615 * l - 5.681
+    );
+
+    if (t > 6500.0)
+        color.g = 138039.0 * p + 0.738;
+
+    color = saturate(color);
+    if (t < 1000.0)
+        color *= t/1000.0;
+
+    return color;
+}
+
+// float3 k2rgb(float k) {
+//     float3 result = float3(0.0);
+//     result += pow(k, 5.0)*float3(0.000000000003,0.000000000005,0.000000000002);
+//     result += pow(k, 4.0)*float3(-0.000000003171,-0.000000006209,-0.000000003218);
+//     result += pow(k, 3.0)*float3(0.000001228482,0.000002663965,0.000001592322);
+//     result += pow(k, 2.0)*float3(-0.000191890124,-0.000514748678,-0.000373276480);
+//     result += pow(k, 1.0)*float3(0.007157629359,0.041633483053,0.040925109898);
+//     result += pow(k, 0.0)*float3(0.949884505573,-0.338527499316,-0.649683924890);
+//     return result;
+// }
+
+// float3 k2rgb(float k) {
+//     float3 retColor = float3(0.0);
+
+//     k = clamp(k, 1000.0, 40000.0) / 100.0;
+//     if (k <= 66.0) {
+//         retColor.r = 1.0;
+//         retColor.g = saturate(0.39008157876901960784 * log(k) - 0.63184144378862745098);
+//     }
+//     else {
+//         float t = k - 60.0;
+//         retColor.r = saturate(1.29293618606274509804 * pow(t, -0.1332047592));
+//         retColor.g = saturate(1.12989086089529411765 * pow(t, -0.0755148492));
+//     }
+
+//     if (k >= 66.0)
+//         retColor.b = 1.0;
+//     else if(k <= 19.0)
+//         retColor.b = 0.0;
+//     else
+//         retColor.b = saturate(0.54320678911019607843 * log(k - 10.0) - 1.19625408914);
+
+//     return retColor;
+// }
+
+// End include: space/k2rgb.glsl
+
+// LAB
+// Included from: space/rgb2lab.glsl
+// Included from: rgb2xyz.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a linear RGB color to XYZ color space. Based on http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: <float3|float4> rgb2xyz(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2XYZ = float3x3(0.4124564, 0.3575761, 0.1804375, 0.2126729, 0.7151522, 0.0721750, 0.0193339, 0.1191920, 0.9503041);
+
+float3 rgb2xyz(const in float3 rgb) { return RGB2XYZ * rgb;}
+float4 rgb2xyz(const in float4 rgb) { return float4(rgb2xyz(rgb.rgb),rgb.a); }
+// End include: rgb2xyz.glsl
+// Included from: xyz2lab.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a XYZ color to Lab color space.
+use: xyz2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 xyz2lab(const in float3 c) {
+    float3 n = c / float3(95.047, 100.0, 108.883);
+    float3 c0 = pow(n, float3(1.0 / 3.0));
+    float3 c1 = (7.787 * n) + (16.0 / 116.0);
+    float3 v = mix(c0, c1, step(n, float3(0.008856)));
+    return float3((116.0 * v.y) - 16.0,
+                500.0 * (v.x - v.y),
+                200.0 * (v.y - v.z));
+}
+
+float4 xyz2lab(const in float4 c) { return float4(xyz2lab(c.xyz), c.w); }
+// End include: xyz2lab.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a RGB color to Lab color space.
+use: <float3|float4> rgb2lab(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rgb2lab(const in float3 c) { return xyz2lab( rgb2xyz( c ) ); }
+float4 rgb2lab(const in float4 rgb) { return float4(rgb2lab(rgb.rgb),rgb.a); }
+// End include: space/rgb2lab.glsl
+// Included from: space/lab2rgb.glsl
+// Included from: lab2xyz.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a Lab color to XYZ color space. https://en.wikipedia.org/wiki/CIELAB_color_space'
+use: rgb2xyz(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 lab2xyz(const in float3 c) {
+    float fy = ( c.x + 16.0 ) / 116.0;
+    float fx = c.y / 500.0 + fy;
+    float fz = fy - c.z / 200.0;
+    return CIE_WHITE * 100.0 * float3(
+        ( fx > 0.206897 ) ? fx * fx * fx : ( fx - 16.0 / 116.0 ) / 7.787,
+        ( fy > 0.206897 ) ? fy * fy * fy : ( fy - 16.0 / 116.0 ) / 7.787,
+        ( fz > 0.206897 ) ? fz * fz * fz : ( fz - 16.0 / 116.0 ) / 7.787
+    );
+}
+
+float4 lab2xyz(in float4 c) { return float4(lab2xyz(c.xyz), c.w); }
+// End include: lab2xyz.glsl
+// Included from: xyz2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a XYZ color to linear RGB. From http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: xyz2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// CIE D65
+const float3x3 XYZ2RGB = float3x3(3.2404542, -1.5371385, -0.4985314, -0.9692660, 1.8760108, 0.0415560, 0.0556434, -0.2040259, 1.0572252);
+
+float3 xyz2rgb(const in float3 xyz) { return XYZ2RGB * (xyz * 0.01); }
+float4 xyz2rgb(const in float4 xyz) { return float4(xyz2rgb(xyz.rgb), xyz.a); }
+// End include: xyz2rgb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    Converts a Lab color to RGB color space. https://en.wikipedia.org/wiki/CIELAB_color_space
+use: lab2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 lab2rgb(const in float3 lab) { return xyz2rgb( lab2xyz( lab ) ); }
+float4 lab2rgb(const in float4 lab) { return float4(lab2rgb(lab.rgb), lab.a); }
+// End include: space/lab2rgb.glsl
+
+// LMS
+// Included from: space/rgb2lms.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Convert rgb to LMS. LMS (long, medium, short), is a color space which\
+    \ represents the response of the three types of cones of the human eye, named for\
+    \ their responsivity (sensitivity) peaks at long, medium, and short wavelengths.\
+    \ \nRefs https://en.wikipedia.org/wiki/LMS_color_space https://arxiv.org/pdf/1711.10662\n"
+use: <float3|float4> rgb2lms(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// const float3x3 RGB2LMS = float3x3(//     3.90405e-1, //     7.08416e-2, //     2.31082e-2, 5.49941e-1, 9.63172e-1, 1.28021e-1, 8.92632e-3, 1.35775e-3, 9.36245e-1
+//);
+const float3x3 RGB2LMS = float3x3(17.8824, 43.5161, 4.11935, 3.45565, 27.1554, 0.184309, 0.0299566, 0.184309, 1.46709);
+
+float3 rgb2lms(const in float3 rgb) {return RGB2LMS * rgb;}
+float4 rgb2lms(const in float4 rgb) { return float4(rgb.rgb, rgb.a); }
+// End include: space/rgb2lms.glsl
+// Included from: space/lms2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Convert LST to RGB. LMS (long, medium, short), is a color space which\
+    \ represents the response of the three types of cones of the human eye, named for\
+    \ their responsivity (sensitivity) peaks at long, medium, and short wavelengths.\
+    \ \nRefs https://en.wikipedia.org/wiki/LMS_color_space https://arxiv.org/pdf/1711.10662\n"
+use: <float3\float4> lms2rgb(<float3|float4> lms)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// const float3x3 LMS2RGB = float3x3(//     2.85847e+0, //     -2.10182e-1, //     -4.18120e-2, -1.62879e+0, 1.15820e+0, -1.18169e-1, -2.48910e-2, 3.24281e-4, 1.06867e+0
+//);
+const float3x3 LMS2RGB = float3x3(0.0809444479, -0.13050440, 0.116721066, -0.0102485335, 0.0540193266, -0.113614708, -0.000365296938, -0.00412161469, 0.693511405);
+
+float3 lms2rgb(const in float3 lms) { return LMS2RGB * lms; }
+float4 lms2rgb(const in float4 lms) { return float4( lms2rgb(lms.xyz), lms.a ); }
+// End include: space/lms2rgb.glsl
+
+// OkLab
+// Included from: space/oklab2rgb.glsl
+/*
+contributors: Bjorn Ottosson (@bjornornorn)
+description: Oklab to linear RGB https://bottosson.github.io/posts/oklab/
+use: <float3\float4> oklab2rgb(<float3|float4> oklab)
+license:
+    - MIT License (MIT) Copyright (c) 2020 Björn Ottosson
+*/
+
+const float3x3 OKLAB2RGB_A = float3x3(1.0, 0.3963377774, 0.2158037573, 1.0, -0.1055613458, -0.0638541728, 1.0, -0.0894841775, -1.2914855480);
+
+const float3x3 OKLAB2RGB_B = float3x3(4.0767416621, -3.3077115913, 0.2309699292, -1.2684380046, 2.6097574011, -0.3413193965, -0.0041960863, -0.7034186147, 1.7076147010);
+
+float3 oklab2rgb(const in float3 oklab) {
+    float3 lms = OKLAB2RGB_A * oklab;
+    return OKLAB2RGB_B * (lms * lms * lms);
+}
+float4 oklab2rgb(const in float4 oklab) { return float4(oklab2rgb(oklab.xyz), oklab.a); }
+
+// End include: space/oklab2rgb.glsl
+// Included from: space/rgb2oklab.glsl
+/*
+contributors: Bjorn Ottosson (@bjornornorn)
+description: |
+    Linear rgb to OKLab https://bottosson.github.io/posts/oklab/
+use: <float3\float4> rgb2oklab(<float3|float4> rgb)
+license:
+    - MIT License (MIT) Copyright (c) 2020 Björn Ottosson
+*/
+
+const float3x3 RGB2OKLAB_A = float3x3(0.2104542553, 0.7936177850, -0.0040720468, 1.9779984951, -2.4285922050, 0.4505937099, 0.0259040371, 0.7827717662, -0.8086757660);
+
+const float3x3 RGB2OKLAB_B = float3x3(0.4122214708, 0.5363325363, 0.0514459929, 0.2119034982, 0.6806995451, 0.1073969566, 0.0883024619, 0.2817188376, 0.6299787005);
+
+float3 rgb2oklab(const in float3 rgb) {
+    float3 lms = RGB2OKLAB_B * rgb;
+    return RGB2OKLAB_A * (sign(lms)*pow(abs(lms), float3(0.3333333333333)));
+
+}
+float4 rgb2oklab(const in float4 rgb) { return float4(rgb2oklab(rgb.rgb), rgb.a); }
+// End include: space/rgb2oklab.glsl
+
+// sRGB
+// Included from: space/srgb2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'sRGB to linear RGB conversion.'
+use: <float|float3\float4> srgb2rgb(<float|float3|float4> srgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// 1.0 / 12.92 = 0.0773993808
+// 1.0 / (1.0 + 0.055) = 0.947867298578199
+float srgb2rgb(const in float v) {   return (v < 0.04045) ? v * 0.0773993808 : pow((v + 0.055) * 0.947867298578199, 2.4); }
+float3 srgb2rgb(const in float3 srgb) {  return float3(   srgb2rgb(srgb.r + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.g + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.b + SRGB_EPSILON)); }
+float4 srgb2rgb(const in float4 srgb) {  return float4(   srgb2rgb(srgb.rgb), srgb.a); }
+
+// End include: space/srgb2rgb.glsl
+// Included from: space/rgb2srgb.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a linear RGB color to sRGB.
+use: <float|float3\float4> rgb2srgb(<float|float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2srgb(const in float c) {   return (c < 0.0031308) ? c * 12.92 : 1.055 * pow(c, 0.4166666666666667) - 0.055; }
+float3  rgb2srgb(const in float3 rgb) {  return saturate(float3(  rgb2srgb(rgb.r - SRGB_EPSILON),
+                                                            rgb2srgb(rgb.g - SRGB_EPSILON),
+                                                            rgb2srgb(rgb.b - SRGB_EPSILON))); }
+float4  rgb2srgb(const in float4 rgb) {  return float4(rgb2srgb(rgb.rgb), rgb.a); }
+
+// End include: space/rgb2srgb.glsl
+
+// Wavelength
+// Included from: space/w2rgb.glsl
+// Included from: ../palette/spectral.glsl
+// Included from: spectral/gems.glsl
+// Included from: ../../../math/bump.glsl
+// Already included or not found: saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: bump in a range between -1 and 1
+use: <float|float3> bump(<float|float3> x[], <float|float3> k])
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float bump(float x, float k){ return saturate( (1.0 - x * x) - k); }
+float3 bump(float3 x, float3 k){ return saturate( (1.0 - x * x) - k); }
+float bump(float x) { return max(1.0 - x * x, 0.0); }
+float3 bump(float3 x) { return max(float3(1.,1.,1.) - x * x, float3(0.,0.,0.)); }
+
+// End include: ../../../math/bump.glsl
+
+/*
+contributors: ["Jos Stam", "Alias Systems"]
+description: |
+    From Chap 8 Simulating Diffraction from GPU Gems https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-8-simulating-diffraction
+use: <float3> spectral_gems(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_gems (float x) {
+    return bump(float3(   4. * (x - 0.75),    // Red
+                        4. * (x - 0.5),     // Green
+                        4. * (x - 0.25)     // Blue
+                    ) );
+}
+// End include: spectral/gems.glsl
+// Included from: spectral/geoffrey.glsl
+/*
+contributors: none
+description: none
+use: <float3> spectral_geoffrey(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_geoffrey(float t) {
+    float3 r = (t * 2.0 - 0.5) * 2.1 - float3(1.8, 1.14, 0.3);
+    return 0.99 - r * r;
+}
+// End include: spectral/geoffrey.glsl
+// Included from: spectral/soft.glsl
+// Included from: ../../../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Soft chroma spectrum
+use: <float3> spectral_soft(<float> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 spectral_soft(float x) {
+    float delta = 0.5;
+    float3 color = float3(1.0);
+    float freq = x * PI;
+    color.r = sin(freq - delta);
+    color.g = sin(freq);
+    color.b = sin(freq + delta);
+    return pow(color, float3(4.0));
+}
+
+// End include: spectral/soft.glsl
+// Included from: spectral/zucconi.glsl
+// Already included or not found: ../../../math/bump.glsl
+
+/*
+contributors: Alan Zucconi
+description: |
+    Spectral Colour Schemes. Convert visible wavelengths of light (400-700 nm) to RGB colours http://www.alanzucconi.com/?p=6703
+    Its faster version than spectral_zucconi6 advised for mobile applications.
+    Read "Improving the Rainbow" for more information http://www.alanzucconi.com/?p=6703
+    Based on GPU Gems: https://developer.nvidia.com/sites/all/modules/custom/gpugems/books/GPUGems/gpugems_ch08.html
+    But with values optimised to match as close as possible the visible spectrum
+    Fits this: https://commons.wikimedia.org/wiki/File:Linear_visible_spectrum.svg
+    With weighter MSE (RGB weights: 0.3, 0.59, 0.11)
+use: <float3> spectral_zucconi(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_zucconi(float x) {
+    const float3 cs = float3(3.54541723, 2.86670055, 2.29421995);
+    const float3 xs = float3(0.69548916, 0.49416934, 0.28269708);
+    const float3 ys = float3(0.02320775, 0.15936245, 0.53520021);
+    return bump ( cs * (x - xs), ys);
+}
+// End include: spectral/zucconi.glsl
+// Included from: spectral/zucconi6.glsl
+// Already included or not found: ../../../math/bump.glsl
+
+/*
+contributors: Alan Zucconi
+description: |
+    Read "Improving the Rainbow" for more information http://www.alanzucconi.com/?p=6703
+    This provides the best approximation without including any branching.
+    Based on GPU Gems: https://developer.nvidia.com/sites/all/modules/custom/gpugems/books/GPUGems/gpugems_ch08.html
+    But with values optimised to match as close as possible the visible spectrum
+    Fits this: https://commons.wikimedia.org/wiki/File:Linear_visible_spectrum.svg
+    With weighter MSE (RGB weights: 0.3, 0.59, 0.11)
+use: <float3> spectral_zucconi6(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_zucconi6 (float x) {
+    const float3 c1 = float3(3.54585104, 2.93225262, 2.41593945);
+    const float3 x1 = float3(0.69549072, 0.49228336, 0.27699880);
+    const float3 y1 = float3(0.02312639, 0.15225084, 0.52607955);
+    const float3 c2 = float3(3.90307140, 3.21182957, 3.96587128);
+    const float3 x2 = float3(0.11748627, 0.86755042, 0.66077860);
+    const float3 y2 = float3(0.84897130, 0.88445281, 0.73949448);
+    return bump(c1 * (x - x1), y1) + bump(c2 * (x - x2), y2) ;
+}
+// End include: spectral/zucconi6.glsl
+
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Martijn Steinrucken
+description: Spectral Response Function https://www.shadertoy.com/view/wlSBzD
+use: <float3> spectral(<float> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+license: MIT License Copyright (c) 2020 Martijn Steinrucken
+*/
+
+float3 spectral(const in float x) {
+    return  (float3( 1.220023e0,-1.933277e0, 1.623776e0) +
+            (float3(-2.965000e1, 6.806567e1,-3.606269e1) +
+            (float3( 5.451365e2,-7.921759e2, 6.966892e2) +
+            (float3(-4.121053e3, 4.432167e3,-4.463157e3) +
+            (float3( 1.501655e4,-1.264621e4, 1.375260e4) +
+            (float3(-2.904744e4, 1.969591e4,-2.330431e4) +
+            (float3( 3.068214e4,-1.698411e4, 2.229810e4) +
+            (float3(-1.675434e4, 7.594470e3,-1.131826e4) +
+             float3( 3.707437e3,-1.366175e3, 2.372779e3)
+            *x)*x)*x)*x)*x)*x)*x)*x)*x;
+}
+
+float3 spectral( in float x, const in float l ) {
+    x = 1.0 - x;
+    // (optional) rectangular expand
+    x = mix((x * .5)+.25,x,1. - l);
+    return float3(
+    // RED + VIOLET-FALLOFF
+    -.0833333 * ( l - 1. ) * (
+    cos( PI * max( 0., min( 1., 12. * abs( ( .0833333 * l + x - .8333333 ) / ( l + 2. ) ) ) ) ) + 1. )
+    + .5 * cos( PI * min( 1., ( l + 3. ) * abs( -.1666666 * l + x - .3333333 ) ) ) + .5,
+    // GREEN, BLUE
+    .5 + .5 * cos( PI * min(
+    float2( 1. ), abs( float2( x ) - float2( .5, ( 1.0 - ( ( 2. + l ) / 3. ) * .5 ) ) )
+    * float2( 3. + l ) ) ) );
+}
+
+// End include: ../palette/spectral.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Wavelength between 400~700 nm to RGB
+use: <float3> w2rgb(<float> wavelength)
+options:
+    W2RGB_FNC(X): spectral_zucconi, spectral_zucconi6, spectral_gems, spectral_geoffrey,
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 w2rgb(const in float w) {
+
+    float3 c = float3(0.0, 0.0, 0.0);
+
+	if ((w>=400.0)&&(w<410.0)) {        float t=(w-400.0)/(410.0-400.0); c.r=    +(0.33*t)-(0.20*t*t); }
+	else if ((w>=410.0)&&(w<475.0)) {   float t=(w-410.0)/(475.0-410.0); c.r=0.14         -(0.13*t*t); }
+	else if ((w>=545.0)&&(w<595.0)) {   float t=(w-545.0)/(595.0-545.0); c.r=    +(1.98*t)-(     t*t); }
+	else if ((w>=595.0)&&(w<650.0)) {   float t=(w-595.0)/(650.0-595.0); c.r=0.98+(0.06*t)-(0.40*t*t); }
+	else if ((w>=650.0)&&(w<700.0)) {   float t=(w-650.0)/(700.0-650.0); c.r=0.65-(0.84*t)+(0.20*t*t); }
+
+    if ((w>=415.0)&&(w<475.0)) {        float t=(w-415.0)/(475.0-415.0); c.g=          +(0.80*t*t); }
+	else if ((w>=475.0)&&(w<590.0)) {   float t=(w-475.0)/(590.0-475.0); c.g=0.8 +(0.76*t)-(0.80*t*t); }
+	else if ((w>=585.0)&&(w<639.0)) {   float t=(w-585.0)/(639.0-585.0); c.g=0.82-(0.80*t)           ; }
+
+    if ((w>=400.0)&&(w<475.0)) {        float t=(w-400.0)/(475.0-400.0); c.b=    +(2.20*t)-(1.50*t*t); }
+	else if ((w>=475.0)&&(w<560.0)) {   float t=(w-475.0)/(560.0-475.0); c.b=0.7 -(     t)+(0.30*t*t); }
+
+	return c;
+
+}
+// End include: space/w2rgb.glsl
+
+// XYZ
+// Already included or not found: space/rgb2xyz.glsl
+// Already included or not found: space/xyz2rgb.glsl
+
+// YCbCr
+// Included from: space/YCbCr2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts YCbCr to RGB according to https://en.wikipedia.org/wiki/YCbCr
+use: YCbCr2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 YCbCr2rgb(const in float3 ycbcr) {
+    float cb = ycbcr.y - .5;
+    float cr = ycbcr.z - .5;
+    float y = ycbcr.x;
+    float r = 1.402 * cr;
+    float g = -.344 * cb - .714 * cr;
+    float b = 1.772 * cb;
+    return float3(r, g, b) + y;
+}
+
+float4 YCbCr2rgb(const in float4 ycbcr) {
+    return float4(YCbCr2rgb(ycbcr.rgb),ycbcr.a);
+}
+
+// End include: space/YCbCr2rgb.glsl
+// Included from: space/rgb2YCbCr.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert RGB to YCbCr according to https://en.wikipedia.org/wiki/YCbCr
+use: rgb2YCbCr(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rgb2YCbCr(const in float3 rgb){
+    float y = dot(rgb, float3(0.299, 0.587, 0.114));
+    float cb = .5 + dot(rgb, float3(-0.168736, -0.331264, 0.5));
+    float cr = .5 + dot(rgb, float3(0.5, -0.418688, -0.081312));
+    return float3(y, cb, cr);
+}
+
+float4 rgb2YCbCr(const in float4 rgb) {
+    return float4(rgb2YCbCr(rgb.rgb),rgb.a);
+}
+// End include: space/rgb2YCbCr.glsl
+
+// YIQ
+// Included from: space/yiq2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Converts a color in YIQ to linear RGB color. \nFrom https://en.wikipedia.org/wiki/YIQ\n"
+use: <float3|float4> yiq2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 YIQ2RGB = float3x3(1.0, 1.0, 1.0, 0.9469, -0.2747, -1.1085, 0.6235, -0.6357, 1.7020);
+
+float3 yiq2rgb(const in float3 yiq) { return YIQ2RGB * yiq; }
+float4 yiq2rgb(const in float4 yiq) { return float4(yiq2rgb(yiq.rgb), yiq.a); }
+
+// End include: space/yiq2rgb.glsl
+// Included from: space/rgb2yiq.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Convert from linear RGB to YIQ which was the following range. \nUsing conversion matrices from FCC NTSC Standard (SMPTE C) https://en.wikipedia.org/wiki/YIQ\n"
+use: rgb2yiq(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2YIQ = float3x3(0.300, 0.599, 0.213, 0.5900, -0.2773, -0.5251, 0.1100, -0.3217, 0.3121);
+
+float3 rgb2yiq(const in float3 rgb) { return RGB2YIQ * rgb; }
+float4 rgb2yiq(const in float4 rgb) { return float4(rgb2yiq(rgb.rgb), rgb.a); }
+
+// End include: space/rgb2yiq.glsl
+
+// YPbPr
+// Included from: space/YPbPr2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pass a color in RGB and get it in YPbPr from http://www.equasys.de/colorconversion.html
+use: YPbPr2RGB(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 YPBPR2RGB = float3x3(1.0, 0.0, 1.575, 1.0, -0.187, -0.468, 1.0, 1.856, 0.0);
+
+float3 YPbPr2rgb(const in float3 rgb) { return YPBPR2RGB * rgb; }
+float4 YPbPr2rgb(const in float4 rgb) { return float4(YPbPr2rgb(rgb.rgb),rgb.a); }
+// End include: space/YPbPr2rgb.glsl
+// Included from: space/rgb2YPbPr.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pass a color in RGB and get it in YPbPr from http://www.equasys.de/colorconversion.html
+use: <float3|float4> rgb2YPbPr(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2PBPR = float3x3(0.2126, 0.7152, 0.0722, -0.1145721060573399, -0.3854278939426601, 0.5, 0.5, -0.4541529083058166, -0.0458470916941834);
+
+float3 rgb2YPbPr(const in float3 rgb) { return RGB2PBPR * rgb; }
+float4 rgb2YPbPr(const in float4 rgb) { return float4(rgb2YPbPr(rgb.rgb),rgb.a); }
+
+// End include: space/rgb2YPbPr.glsl
+
+// YUV
+// Included from: space/yuv2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pass a color in YUB and get RGB color
+use: yuv2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 YUV2RGB = float3x3(1.0, 0.0, 1.28033, 1.0, -0.21482, -0.38059, 1.0, 2.12798, 0.0);
+
+float3 yuv2rgb(const in float3 yuv) { return YUV2RGB * yuv; }
+float4 yuv2rgb(const in float4 yuv) { return float4(yuv2rgb(yuv.rgb), yuv.a); }
+
+// End include: space/yuv2rgb.glsl
+// Included from: space/rgb2yuv.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pass a color in RGB and get it in YUB
+use: rgb2yuv(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2YUV = float3x3(0.2126, 0.7152, 0.0722, -0.09991, -0.33609, 0.426, 0.615, -0.55861, -0.05639);
+
+float3 rgb2yuv(const in float3 rgb) { return RGB2YUV * rgb; }
+float4 rgb2yuv(const in float4 rgb) { return float4(rgb2yuv(rgb.rgb),rgb.a); }
+
+// End include: space/rgb2yuv.glsl

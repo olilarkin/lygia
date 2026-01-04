@@ -1,0 +1,121 @@
+const float SAMPLER_TYPE = sampler2D;
+const float4 BILATERAL_TYPE = float4;
+const float BILATERAL_KERNELSIZE = kernelSize;
+
+// Included from: ../math/gaussian.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: gaussian coefficient
+use: <float4|float3|float2|float> gaussian(<float> sigma, <float4|float3|float2|float> d)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_gaussian.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gaussian(float d, float s) { return exp(-(d*d) / (2.0 * s*s)); }
+float gaussian( float2 d, float s) { return exp(-( d.x*d.x + d.y*d.y) / (2.0 * s*s)); }
+float gaussian( float3 d, float s) { return exp(-( d.x*d.x + d.y*d.y + d.z*d.z ) / (2.0 * s*s)); }
+float gaussian( float4 d, float s) { return exp(-( d.x*d.x + d.y*d.y + d.z*d.z + d.w*d.w ) / (2.0 * s*s)); }
+// End include: ../math/gaussian.glsl
+// Included from: ../color/space/rgb2luma.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Get''s the luminosity from linear RGB, based on Rec709 luminance (see https://en.wikipedia.org/wiki/Grayscale)'
+use: <float> rgb2luma(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2luma(const in float3 rgb) { return dot(rgb, float3(0.2126, 0.7152, 0.0722)); }
+float rgb2luma(const in float4 rgb) { return rgb2luma(rgb.rgb); }
+
+// End include: ../color/space/rgb2luma.glsl
+// Included from: ../sample/clamp2edge.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a clamp to edge texture
+use: <float4> sampleClamp2edge(<SAMPLER_TYPE> tex, <float2> st [, <float2> texResolution]);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    float2 pixel = 1.0/texResolution;
+    return SAMPLER_FNC( tex, clamp(st, pixel, 1.0-pixel) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, clamp(st, float2(0.01), float2(0.99) ) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float edge) {
+    return SAMPLER_FNC( tex, clamp(st, float2(edge), float2(1.0 - edge) ) );
+}
+// End include: ../sample/clamp2edge.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    This is a two dimensioanl Bilateral filter (for a single pass) It's a non-linear, edge-preserving, and noise-reducing
+    smoothing filter for images. It replaces the intensity of each pixel with a weighted average of
+    intensity values from nearby pixels. This filter is very effective at noise removal while
+    preserving edges. It is very similar to the Gaussian blur, but it also takes into account the
+    intensity differences between a pixel and its neighbors. This is what makes it particularly
+    effective at noise removal while preserving edges.
+use: bilateral(<SAMPLER_TYPE> texture, <float2> st, <float2> duv [, <int> kernelSize]])
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - BILATERAL_TYPE: default is float3
+    - BILATERAL_SAMPLER_FNC(TEX, UV): default sample(TEX, UV)
+    - BILATERAL_LUMA(RGB): default rgb2luma
+    - BILATERAL_KERNEL_MAXSIZE: default 20
+examples:
+    - /shaders/filter_bilateral2D.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+BILATERAL_TYPE bilateral(in SAMPLER_TYPE tex, in float2 st, in float2 offset, const int kernelSize) {
+    BILATERAL_TYPE accumColor = BILATERAL_TYPE(0.);
+
+
+    float accumWeight = 0.0;
+    const float k = 0.15915494; // 1. / (2.*PI)
+    const float k2 = k * k;
+
+    float kernelSize2 = kernelSizef * kernelSizef;
+    BILATERAL_TYPE tex0 = BILATERAL_SAMPLER_FNC(tex, st);
+    float lum0 = BILATERAL_LUMA(tex0);
+
+    for (int j = 0; j < BILATERAL_KERNELSIZE; j++) {
+        float dy = -0.5 * (kernelSizef - 1.0) + float(j);
+        for (int i = 0; i < BILATERAL_KERNELSIZE; i++) {
+            float dx = -0.5 * (kernelSizef - 1.0) + float(i);
+            BILATERAL_TYPE t = BILATERAL_SAMPLER_FNC(tex, st + float2(dx, dy) * offset);
+            float lum = BILATERAL_LUMA(t);
+            float dl = 255.0 * (lum - lum0);
+            float weight = (k2 / kernelSize2) * gaussian(float3(dx,dy,dl), kernelSizef);
+            accumColor += weight * t;
+            accumWeight += weight;
+        }
+    }
+    return accumColor / accumWeight;
+}

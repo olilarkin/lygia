@@ -1,0 +1,39 @@
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: turns alpha to zero if it's outside the texture normalize coordinates
+use: <float4> sampleZero(<SAMPLER_TYPE> tex, <float2> st);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= 0.0 || st.x >= 1.0 || st.y <= 0.0 || st.y >= 1.0)? 0.0 : 1.0);
+}
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st, float pad) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= pad || st.x >= 1.0-pad || st.y <= pad || st.y >= 1.0 - pad)? 0.0 : 1.0);
+}
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st, float2 pad) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= pad.x || st.x >= 1.0-pad.x || st.y <= pad.y || st.y >= 1.0 - pad.y)? 0.0 : 1.0);
+}
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st, float4 pad) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= pad.x || st.x >= pad.z || st.y <= pad.y || st.y >= pad.w)? 0.0 : 1.0);
+}

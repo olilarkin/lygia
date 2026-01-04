@@ -1,0 +1,47 @@
+// Included from: ../math/rotate4dX.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 rotation matrix
+use: <float4x4> rotate4dX(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 rotate4dX(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float4x4(float4(1.,0.,0.,0),
+                float4(0.,c,s,0.),
+                float4(0.,-s,c,0.),
+                float4(0.,0.,0.,1.));
+}
+
+// End include: ../math/rotate4dX.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: rotate a 2D space by a radian angle
+use: rotateX(<float3|float4> v, float radian [, float3 center])
+options:
+    - CENTER_3D
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 rotateX(in float4 v, in float r, in float4 c) {
+    return rotate4dX(r) * (v - c) + c;
+}
+
+float4 rotateX(in float4 v, in float r) {
+    return rotate4dX(r) * v;
+}
+
+float3 rotateX(in float3 v, in float r, in float3 c) {
+    return (rotate4dX(r) * float4(v - c, 1.0)).xyz + c;
+}
+
+float3 rotateX(in float3 v, in float r) {
+    return (rotate4dX(r) * float4(v, 1.0)).xyz;
+}

@@ -1,0 +1,84 @@
+// Included from: ../math/rotate2d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 2x2 rotation matrix
+use: <float2x2> rotate2d(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2x2 rotate2d(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float2x2(c, -s, s, c);
+}
+
+// End include: ../math/rotate2d.glsl
+// Included from: ../math/rotate4d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 rotation matrix
+use: <float4x4> rotate4d(<float3> axis, <float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 rotate4d(in float3 a, const in float r) {
+    a = normalize(a);
+    float s = sin(r);
+    float c = cos(r);
+    float oc = 1.0 - c;
+    float4 col1 = float4(oc * a.x * a.x + c, oc * a.x * a.y + a.z * s, oc * a.z * a.x - a.y * s, 0.0);
+    float4 col2 = float4(oc * a.x * a.y - a.z * s, oc * a.y * a.y + c, oc * a.y * a.z + a.x * s, 0.0);
+    float4 col3 = float4(oc * a.z * a.x + a.y * s, oc * a.y * a.z - a.x * s, oc * a.z * a.z + c, 0.0);
+    float4 col4 = float4(0.0, 0.0, 0.0, 1.0);
+    return float4x4(col1, col2, col3, col4);
+}
+
+// End include: ../math/rotate4d.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: rotate a 2D space by a radian r
+use: rotate(<float3|float2> v, float r [, float2 c])
+options:
+    - CENTER_2D
+    - CENTER_3D
+    - CENTER_4D
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 rotate(in float2 v, in float r, in float2 c) {
+    return rotate2d(r) * (v - c) + c;
+}
+
+float2 rotate(in float2 v, in float r) {
+    return rotate(v, r, float2(.5));
+}
+
+float2 rotate(float2 v, float2 x_axis) {
+    float2 rta = float2( dot(v, float2(-x_axis.y, x_axis.x)), dot(v, x_axis) );
+    return rta;
+}
+
+float3 rotate(in float3 v, in float r, in float3 axis, in float3 c) {
+    return (rotate4d(axis, r) * float4(v - c, 1.)).xyz + c;
+}
+
+float3 rotate(in float3 v, in float r, in float3 axis) {
+    return rotate(v, r, axis, float3(0.));
+}
+
+float4 rotate(in float4 v, in float r, in float3 axis, in float4 c) {
+    return rotate4d(axis, r) * (v - c) + c;
+}
+
+float4 rotate(in float4 v, in float r, in float3 axis) {
+    return rotate(v, r, axis, float4(0.));
+}

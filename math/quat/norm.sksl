@@ -1,0 +1,63 @@
+const float4 QUAT = float4;
+
+// Included from: length.glsl
+// Included from: lengthSq.glsl
+// Included from: type.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: quaternion type
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: type.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Returns the squared length of a quaternion.'
+use: <QUAT> quatLengthSq(<QUAT> q)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float quatLengthSq(QUAT q) { return dot(q.xyz, q.xyz) + q.w * q.w; }
+// End include: lengthSq.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Returns the length of a quaternion'
+use: <QUAT> quatLength(<QUAT> q)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float quatLength(QUAT q) { return sqrt(quatLengthSq(q)); }
+// End include: length.glsl
+// Included from: div.glsl
+// Already included or not found: type.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Quaternion division \n"
+use: <QUAT> quatDiv(<QUAT> a, <QUAT> b)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+QUAT quatDiv(QUAT q, float s) { return QUAT(q.xyz / s, q.w / s); }
+// End include: div.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a normalized quaternion
+use: <QUAT> quatNorm(<QUAT> Q)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+QUAT quatNorm(QUAT q) { return quatDiv(q, quatLength(q)); }

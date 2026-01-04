@@ -1,0 +1,88 @@
+/*
+contributors: Christian Cann Schuldt Jensen ~ CeeJay.dk
+description: |
+    Vibrance is a smart-tool which cleverly increases the intensity of the more muted colors and leaves the already well-saturated colors alone. Prevents skin tones from becoming overly saturated and unnatural.
+    vibrance from https://github.com/CeeJayDK/SweetFX/blob/master/Shaders/Vibrance.fx
+use: <float3|float4> vibrance(<float3|float4> color, <float> v)
+license: MIT License (MIT) Copyright (c) 2014 CeeJayDK
+*/
+
+// Included from: ../math/mmax.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: extend GLSL Max function to add more arguments
+use:
+    - <float> mmax(<float> A, <float> B, <float> C[, <float> D])
+    - <float2|float3|float4> mmax(<float2|float3|float4> A)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float mmax(in float a, in float b) { return max(a, b); }
+float mmax(in float a, in float b, in float c) { return max(a, max(b, c)); }
+float mmax(in float a, in float b, in float c, in float d) { return max(max(a, b), max(c, d)); }
+float mmax(const float2 v) { return max(v.x, v.y); }
+float mmax(const float3 v) { return mmax(v.x, v.y, v.z); }
+float mmax(const float4 v) { return mmax(v.x, v.y, v.z, v.w); }
+
+// End include: ../math/mmax.glsl
+// Included from: ../math/mmin.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: extend GLSL min function to add more arguments
+use:
+    - min(<float> A, <float> B, <float> C[, <float> D])
+    - min(<float2|float3|float4> A)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float mmin(const float v) { return v; }
+float mmin(in float a, in float b) { return min(a, b); }
+float mmin(in float a, in float b, in float c) { return min(a, min(b, c)); }
+float mmin(in float a, in float b, in float c, in float d) { return min(min(a,b), min(c, d)); }
+
+float mmin(const float2 v) { return min(v.x, v.y); }
+float mmin(const float3 v) { return mmin(v.x, v.y, v.z); }
+float mmin(const float4 v) { return mmin(v.x, v.y, v.z, v.w); }
+
+// End include: ../math/mmin.glsl
+// Included from: luma.glsl
+// Included from: space/rgb2luma.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Get''s the luminosity from linear RGB, based on Rec709 luminance (see https://en.wikipedia.org/wiki/Grayscale)'
+use: <float> rgb2luma(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2luma(const in float3 rgb) { return dot(rgb, float3(0.2126, 0.7152, 0.0722)); }
+float rgb2luma(const in float4 rgb) { return rgb2luma(rgb.rgb); }
+
+// End include: space/rgb2luma.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Get the luminosity of a color. From https://github.com/hughsk/glsl-luma/blob/master/index.glsl
+use: luma(<float3|float4> color)
+*/
+
+float luma(float v) { return v; }
+float luma(in float3 v) { return rgb2luma(v); }
+float luma(in float4 v) { return rgb2luma(v.rgb); }
+
+// End include: luma.glsl
+
+float3 vibrance(in float3 v, in float vi) {
+    float max_v = mmax(v);
+    float min_v = mmin(v);
+    float sat = max_v - min_v;
+    float lum = luma(v);
+    return mix(float3(lum), v, 1.0 + (vi * 1.0 - (sign(vi) * sat)));
+}
+
+float4 vibrance(in float4 v, in float vi) { return float4( vibrance(v.rgb, vi), v.a); }

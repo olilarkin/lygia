@@ -1,0 +1,204 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+
+// Included from: spectral/gems.glsl
+// Included from: ../../../math/bump.glsl
+// Included from: saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: bump in a range between -1 and 1
+use: <float|float3> bump(<float|float3> x[], <float|float3> k])
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float bump(float x, float k){ return saturate( (1.0 - x * x) - k); }
+float3 bump(float3 x, float3 k){ return saturate( (1.0 - x * x) - k); }
+float bump(float x) { return max(1.0 - x * x, 0.0); }
+float3 bump(float3 x) { return max(float3(1.,1.,1.) - x * x, float3(0.,0.,0.)); }
+
+// End include: ../../../math/bump.glsl
+
+/*
+contributors: ["Jos Stam", "Alias Systems"]
+description: |
+    From Chap 8 Simulating Diffraction from GPU Gems https://developer.nvidia.com/gpugems/gpugems/part-i-natural-effects/chapter-8-simulating-diffraction
+use: <float3> spectral_gems(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_gems (float x) {
+    return bump(float3(   4. * (x - 0.75),    // Red
+                        4. * (x - 0.5),     // Green
+                        4. * (x - 0.25)     // Blue
+                    ) );
+}
+// End include: spectral/gems.glsl
+// Included from: spectral/geoffrey.glsl
+/*
+contributors: none
+description: none
+use: <float3> spectral_geoffrey(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_geoffrey(float t) {
+    float3 r = (t * 2.0 - 0.5) * 2.1 - float3(1.8, 1.14, 0.3);
+    return 0.99 - r * r;
+}
+// End include: spectral/geoffrey.glsl
+// Included from: spectral/soft.glsl
+// Included from: ../../../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Soft chroma spectrum
+use: <float3> spectral_soft(<float> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 spectral_soft(float x) {
+    float delta = 0.5;
+    float3 color = float3(1.0);
+    float freq = x * PI;
+    color.r = sin(freq - delta);
+    color.g = sin(freq);
+    color.b = sin(freq + delta);
+    return pow(color, float3(4.0));
+}
+
+// End include: spectral/soft.glsl
+// Included from: spectral/zucconi.glsl
+// Already included or not found: ../../../math/bump.glsl
+
+/*
+contributors: Alan Zucconi
+description: |
+    Spectral Colour Schemes. Convert visible wavelengths of light (400-700 nm) to RGB colours http://www.alanzucconi.com/?p=6703
+    Its faster version than spectral_zucconi6 advised for mobile applications.
+    Read "Improving the Rainbow" for more information http://www.alanzucconi.com/?p=6703
+    Based on GPU Gems: https://developer.nvidia.com/sites/all/modules/custom/gpugems/books/GPUGems/gpugems_ch08.html
+    But with values optimised to match as close as possible the visible spectrum
+    Fits this: https://commons.wikimedia.org/wiki/File:Linear_visible_spectrum.svg
+    With weighter MSE (RGB weights: 0.3, 0.59, 0.11)
+use: <float3> spectral_zucconi(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_zucconi(float x) {
+    const float3 cs = float3(3.54541723, 2.86670055, 2.29421995);
+    const float3 xs = float3(0.69548916, 0.49416934, 0.28269708);
+    const float3 ys = float3(0.02320775, 0.15936245, 0.53520021);
+    return bump ( cs * (x - xs), ys);
+}
+// End include: spectral/zucconi.glsl
+// Included from: spectral/zucconi6.glsl
+// Already included or not found: ../../../math/bump.glsl
+
+/*
+contributors: Alan Zucconi
+description: |
+    Read "Improving the Rainbow" for more information http://www.alanzucconi.com/?p=6703
+    This provides the best approximation without including any branching.
+    Based on GPU Gems: https://developer.nvidia.com/sites/all/modules/custom/gpugems/books/GPUGems/gpugems_ch08.html
+    But with values optimised to match as close as possible the visible spectrum
+    Fits this: https://commons.wikimedia.org/wiki/File:Linear_visible_spectrum.svg
+    With weighter MSE (RGB weights: 0.3, 0.59, 0.11)
+use: <float3> spectral_zucconi6(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+*/
+
+float3 spectral_zucconi6 (float x) {
+    const float3 c1 = float3(3.54585104, 2.93225262, 2.41593945);
+    const float3 x1 = float3(0.69549072, 0.49228336, 0.27699880);
+    const float3 y1 = float3(0.02312639, 0.15225084, 0.52607955);
+    const float3 c2 = float3(3.90307140, 3.21182957, 3.96587128);
+    const float3 x2 = float3(0.11748627, 0.86755042, 0.66077860);
+    const float3 y2 = float3(0.84897130, 0.88445281, 0.73949448);
+    return bump(c1 * (x - x1), y1) + bump(c2 * (x - x2), y2) ;
+}
+// End include: spectral/zucconi6.glsl
+
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Martijn Steinrucken
+description: Spectral Response Function https://www.shadertoy.com/view/wlSBzD
+use: <float3> spectral(<float> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_wavelength.frag
+license: MIT License Copyright (c) 2020 Martijn Steinrucken
+*/
+
+float3 spectral(const in float x) {
+    return  (float3( 1.220023e0,-1.933277e0, 1.623776e0) +
+            (float3(-2.965000e1, 6.806567e1,-3.606269e1) +
+            (float3( 5.451365e2,-7.921759e2, 6.966892e2) +
+            (float3(-4.121053e3, 4.432167e3,-4.463157e3) +
+            (float3( 1.501655e4,-1.264621e4, 1.375260e4) +
+            (float3(-2.904744e4, 1.969591e4,-2.330431e4) +
+            (float3( 3.068214e4,-1.698411e4, 2.229810e4) +
+            (float3(-1.675434e4, 7.594470e3,-1.131826e4) +
+             float3( 3.707437e3,-1.366175e3, 2.372779e3)
+            *x)*x)*x)*x)*x)*x)*x)*x)*x;
+}
+
+float3 spectral( in float x, const in float l ) {
+    x = 1.0 - x;
+    // (optional) rectangular expand
+    x = mix((x * .5)+.25,x,1. - l);
+    return float3(
+    // RED + VIOLET-FALLOFF
+    -.0833333 * ( l - 1. ) * (
+    cos( PI * max( 0., min( 1., 12. * abs( ( .0833333 * l + x - .8333333 ) / ( l + 2. ) ) ) ) ) + 1. )
+    + .5 * cos( PI * min( 1., ( l + 3. ) * abs( -.1666666 * l + x - .3333333 ) ) ) + .5,
+    // GREEN, BLUE
+    .5 + .5 * cos( PI * min(
+    float2( 1. ), abs( float2( x ) - float2( .5, ( 1.0 - ( ( 2. + l ) / 3. ) * .5 ) ) )
+    * float2( 3. + l ) ) ) );
+}

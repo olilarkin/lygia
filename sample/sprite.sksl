@@ -1,0 +1,49 @@
+const float SAMPLER_TYPE = sampler2D;
+const float4 SAMPLESPRITE_TYPE = float4;
+
+// Included from: ../space/sprite.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a coordinate of a sprite cell
+use: <float2> sprite(<float2> st, <float2> grid, <float> index)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 sprite(float2 st, float2 grid, float index) {
+    index += grid.x;
+    float2 f = 1.0/grid;
+    float2 cell = float2(floor(index), grid.y - floor(index * f.x) );
+    // cell.y = grid.y - cell.y;
+    return fract( (st+cell)*f );
+}
+
+// End include: ../space/sprite.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample a frame on a sprite sheet
+use: <SAMPLESPRITE_TYPE> sampleSprite(<SAMPLER_TYPE >tex, <float2> st, <float2> grid, <float> frame)
+options:
+    - SAMPLER_FNC(TEX, UV)
+    - SAMPLESPRITE_TYPE: float4
+    - SAMPLESPRITE_SAMPLER_FNC(UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+SAMPLESPRITE_TYPE sampleSprite(SAMPLER_TYPE tex, in float2 st, in float2 grid, float frame) {
+    return SAMPLESPRITE_SAMPLER_FNC(tex, sprite(st, grid, frame) );
+}

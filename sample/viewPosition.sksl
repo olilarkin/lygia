@@ -1,0 +1,91 @@
+const float CAMERA_PROJECTION_MATRIX = u_projectionMatrix;
+const float INVERSE_CAMERA_PROJECTION_MATRIX = inverse(CAMERA_PROJECTION_MATRIX);
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../space/depth2viewZ.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert camera depth to view depth. based on https://github.com/mrdoob/three.js/blob/master/src/renderers/shaders/ShaderChunk/packing.glsl.js
+use: <float> depth2viewZ( <float> depth [, <float> near, <float> far] )
+options:
+    - CAMERA_NEAR_CLIP
+    - CAMERA_FAR_CLIP
+    - CAMERA_ORTHOGRAPHIC_PROJECTION, if it's not present is consider a PERECPECTIVE camera
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float depth2viewZ( const in float depth, const in float near, const in float far ) {
+    // PERSPECCTIVE
+    return ( near * far ) / ( ( far - near ) * depth - far );
+}
+
+// End include: ../space/depth2viewZ.glsl
+// Included from: ../space/screen2viewPosition.glsl
+// Included from: ../math/inverse.glsl
+/*
+contributors: Mikola Lysenko
+description: inverse matrixes
+use: <float|float2x2|float3x3|float4x4> inverse(in <float|float2x2|float3x3|float4x4> m)
+*/
+
+// End include: ../math/inverse.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: derive view surface position from screen coordinates and depth
+use: <float3> screen2viewPosition( const in <float2> screenPosition, const in <float> depth, const in <float> viewZ )
+options:
+    - CAMERA_PROJECTION_MATRIX: float4x4 matrix with camera projection
+    - INVERSE_CAMERA_PROJECTION_MATRIX: float4x4 matrix with the inverse camara projection
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 screen2viewPosition( const in float2 screenPosition, const in float depth, const in float viewZ ) {
+    float clipW = CAMERA_PROJECTION_MATRIX[2][3] * viewZ + CAMERA_PROJECTION_MATRIX[3][3];
+    float4 clipPosition = float4( ( float3(screenPosition, depth ) - 0.5 ) * 2.0, 1.0 ) * clipW;
+    return INVERSE_CAMERA_PROJECTION_MATRIX * clipPosition;
+}
+
+// End include: ../space/screen2viewPosition.glsl
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample the view Position from depthmap texture
+use: <float4> sampleViewPosition(<SAMPLER_TYPE> texDepth, <float2> st [, <float> near, <float> far])
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - CAMERA_NEAR_CLIP: required
+    - CAMERA_FAR_CLIP: required
+    - CAMERA_ORTHOGRAPHIC_PROJECTION, if it's not present is consider a PERECPECTIVE camera
+    - CAMERA_PROJECTION_MATRIX: float4x4 matrix with camera projection
+    - INVERSE_CAMERA_PROJECTION_MATRIX: float4x4 matrix with the inverse camara projection
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleViewPosition(const in float depth, const in float2 st, const in float near, const in float far) {
+    float viewZ = depth2viewZ(depth, near, far);
+    return screen2viewPosition(st, depth, viewZ);
+}
+
+float4 sampleViewPosition(SAMPLER_TYPE texDepth, const in float2 st, const in float near, const in float far) {
+    float depth = SAMPLER_FNC(texDepth, st).r;
+    float viewZ = depth2viewZ(depth, near, far);
+    return screen2viewPosition(st, depth, viewZ);
+}

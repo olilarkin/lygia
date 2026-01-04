@@ -1,0 +1,866 @@
+const float SAMPLER_TYPE = sampler2D;
+const float TOMETALLIC_MIN_REFLECTANCE = 0.04;
+const float RAYMARCH_MAP_FNC = raymarchMap;
+const float RAYMARCH_VOLUME_MAP_FNC = raymarchVolumeMap;
+const float IOR_AIR = 1.000293;
+const float IOR_ICE = 1.31;
+const float IOR_WATER = 1.333;
+const float3 IOR_WATER_RGB = float3(1.337, 1.333, 1.331);
+const float IOR_GLYCERING = 1.473;
+const float IOR_OIL = 1.515;
+const float3 IOR_OIL_RGB = float3(1.530, 1.520, 1.516);
+const float IOR_GLASS = 1.5168;
+const float3 IOR_GLASS_RGB = float3(1.524, 1.517, 1.515);
+const float IOR_GLASS_FLINT = 1.69;
+const float3 IOR_GLASS_FLINT_RGB = float3(1.639, 1.627, 1.622);
+const float IOR_SAPPHIRE = 1.77;
+const float IOR_DIAMONG = 2.42;
+const float3 SURFACE_POSITION = float3(0.0, 0.0, 0.0);
+const float RAYMARCH_MAX_DIST = 20.0;
+const float RAYMARCH_SAMPLES = 256;
+const float RAYMARCH_MIN_DIST = 0.1;
+const float RAYMARCH_MIN_HIT_DIST = 0.00001 * t;
+const float RAYMARCH_AO_SAMPLES = 5;
+const float RAYMARCH_AO_INTENSITY = 1.0;
+const float RAYMARCH_AO_MIN_DIST = 0.001;
+const float RAYMARCH_AO_MAX_DIST = 0.2;
+const float RAYMARCH_AO_FALLOFF = 0.95;
+const float RAYMARCH_NORMAL_OFFSET = 0.0001;
+const float RAYMARCH_SOFTSHADOW_ITERATIONS = 64;
+const float RAYMARCH_SHADOW_MIN_DIST = 0.005;
+const float RAYMARCH_SHADOW_MAX_DIST = RAYMARCH_MAX_DIST;
+const float RAYMARCH_SHADOW_SOLID_ANGLE = 0.1;
+const float MIN_PERCEPTUAL_ROUGHNESS = 0.045;
+const float3 LIGHT_POSITION = float3(0.0, 10.0, -50.0);
+const float3 LIGHT_COLOR = float3(1.0, 1.0, 1.0);
+const float3 RAYMARCH_AMBIENT = float3(1.0, 1.0, 1.0);
+const float RAYMARCH_SHADING_FNC = raymarchDefaultShading;
+const float FOG_DENSITY = 0.0;
+const float FOG_FALLOFF = 0.0;
+const float3 FOG_COLOR_COOL = float3(0.5, 0.6, 0.7);
+const float3 FOG_COLOR_WARM = float3(1.0, 0.9, 0.7);
+const float3 RAYMARCH_BACKGROUND = float3(0.0, 0.0, 0.0);
+
+// Included from: cast.glsl
+// Included from: map.glsl
+// Included from: ../material.glsl
+// Included from: material/albedo.glsl
+// Included from: ../../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from gamma to linear color space.
+use: gamma2linear(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gamma2linear(const in float v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float3 gamma2linear(const in float3 v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float4 gamma2linear(const in float4 v) {
+    return float4(gamma2linear(v.rgb), v.a);
+}
+
+// End include: ../../color/space/gamma2linear.glsl
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material BaseColor from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialAlbedo()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 materialAlbedo() {
+    float4 albedo = float4(0.5, 0.5, 0.5, 1.0);
+
+
+    return albedo;
+}
+
+// End include: material/albedo.glsl
+// Included from: material/specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material specular property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - MATERIAL_SPECULARMAP
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialSpecular() {
+    float3 spec = float3(0.04);
+    return spec;
+}
+
+// End include: material/specular.glsl
+// Included from: material/emissive.glsl
+// Already included or not found: ../../color/space/gamma2linear.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material emissive property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialEmissive()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialEmissive() {
+    float3 emission = float3(0.0);
+
+    return emission;
+}
+
+// End include: material/emissive.glsl
+// Included from: material/occlusion.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialOcclusion()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialOcclusion() {
+    float occlusion = 1.0;
+
+    return occlusion;
+}
+
+// End include: material/occlusion.glsl
+
+// Included from: material/normal.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialNormal()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialNormal() {
+    float3 normal = float3(0.0, 0.0, 1.0);
+
+    return normal;
+}
+// End include: material/normal.glsl
+
+// Included from: material/metallic.glsl
+// Included from: ../toMetallic.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert diffuse/specular/glossiness workflow to PBR metallic factor
+use: <float> toMetallic(<float3> diffuse, <float3> specular, <float> maxSpecular)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toMetallic(const in float3 diffuse, const in float3 specular, const in float maxSpecular) {
+    float perceivedDiffuse = sqrt(0.299 * diffuse.r * diffuse.r + 0.587 * diffuse.g * diffuse.g + 0.114 * diffuse.b * diffuse.b);
+    float perceivedSpecular = sqrt(0.299 * specular.r * specular.r + 0.587 * specular.g * specular.g + 0.114 * specular.b * specular.b);
+    if (perceivedSpecular < TOMETALLIC_MIN_REFLECTANCE) {
+        return 0.0;
+    }
+    float a = TOMETALLIC_MIN_REFLECTANCE;
+    float b = perceivedDiffuse * (1.0 - maxSpecular) / (1.0 - TOMETALLIC_MIN_REFLECTANCE) + perceivedSpecular - 2.0 * TOMETALLIC_MIN_REFLECTANCE;
+    float c = TOMETALLIC_MIN_REFLECTANCE - perceivedSpecular;
+    float D = max(b * b - 4.0 * a * c, 0.0);
+    return saturate((-b + sqrt(D)) / (2.0 * a));
+}
+
+float toMetallic(const in float3 diffuse, const in float3 specular) {
+    float maxSpecula = max(max(specular.r, specular.g), specular.b);
+    return toMetallic(diffuse, specular, maxSpecula);
+}
+
+// End include: ../toMetallic.glsl
+// Already included or not found: albedo.glsl
+// Already included or not found: specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material metallic property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+
+float materialMetallic() {
+    float metallic = 0.0;
+
+    float3 diffuse = materialAlbedo().rgb;
+    float3 specular = materialSpecular();
+    metallic = toMetallic(diffuse, specular);
+
+    return metallic;
+}
+
+// End include: material/metallic.glsl
+// Included from: material/roughness.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material roughness property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialRoughness()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialRoughness() {
+    float roughness = 0.05;
+
+    return roughness;
+}
+
+// End include: material/roughness.glsl
+
+// Included from: material/shininess.glsl
+// Included from: ../toShininess.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convertes from PBR roughness/metallic to a shininess factor (typaclly use on diffuse/specular/ambient workflow)
+use: float toShininess(<float> roughness, <float> metallic)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toShininess(const in float roughness, const in float metallic) {
+    float s = .95 - roughness * 0.5;
+    s *= s;
+    s *= s;
+    return s * (80.0 + 160.0 * (1.0-metallic));
+}
+// End include: ../toShininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material shininess property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialShininess()
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialShininess() {
+    float shininess = 15.0;
+
+    return shininess;
+}
+
+// End include: material/shininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Material Structure
+options:
+    - SCENE_BACK_SURFACE
+    - SHADING_MODEL_CLEAR_COAT
+    - MATERIAL_HAS_CLEAR_COAT_NORMAL
+    - SHADING_MODEL_IRIDESCENCE
+    - SHADING_MODEL_SUBSURFACE
+    - SHADING_MODEL_CLOTH
+    - SHADING_MODEL_SPECULAR_GLOSSINESS
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Material {
+    float4    albedo;
+    float3    emissive;
+
+    float3    position;       // world position of the surface
+    float3    normal;         // world normal of the surface
+
+
+    float3    ior;            // Index of Refraction
+
+    float   roughness;
+    float   metallic;
+    float   reflectance;
+    float   ambientOcclusion;   // default 1.0
+
+};
+
+// End include: ../material.glsl
+// Included from: ../medium.glsl
+/*
+contributors: Shadi El Hajj
+description: Medium Structure
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+struct Medium {
+    float3    scattering;
+    float3    absorption;
+    float   sdf;
+};
+
+// End include: ../medium.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Map of SDF functions to be declare
+use: <float4> raymarchMap( in <float3> pos )
+examples:
+    - /shaders/lighting_raymarching.frag
+*/
+
+Material RAYMARCH_MAP_FNC( in float3 pos );
+Medium RAYMARCH_VOLUME_MAP_FNC( in float3 pos );
+
+// End include: map.glsl
+// Included from: ../material/new.glsl
+// Already included or not found: albedo.glsl
+// Already included or not found: specular.glsl
+// Already included or not found: emissive.glsl
+// Already included or not found: occlusion.glsl
+// Already included or not found: normal.glsl
+// Already included or not found: metallic.glsl
+// Already included or not found: roughness.glsl
+// Already included or not found: shininess.glsl
+
+// Already included or not found: ../material.glsl
+// Included from: ../ior.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Refractive index of different materials based on https://en.wikipedia.org/wiki/Refractive_index
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../ior.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    Material Constructor. Designed to integrate with GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use:
+    - void materialNew(out <material> _mat)
+    - <material> materialNew()
+options:
+    - SURFACE_POSITION
+    - SCENE_BACK_SURFACE
+    - SHADING_MODEL_CLEAR_COAT
+    - MATERIAL_HAS_CLEAR_COAT_NORMAL
+    - SHADING_MODEL_IRIDESCENCE
+    - SHADING_MODEL_SUBSURFACE
+    - SHADING_MODEL_CLOTH
+    - SHADING_MODEL_SPECULAR_GLOSSINESS
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+void materialNew(out Material _mat) {
+    // Surface data
+    _mat.position           = (SURFACE_POSITION).xyz;
+    _mat.normal             = materialNormal();
+
+    // PBR Properties
+    _mat.albedo             = materialAlbedo();
+    _mat.emissive           = materialEmissive();
+    _mat.roughness          = materialRoughness();
+    _mat.metallic           = materialMetallic();
+    _mat.reflectance        = 0.5;
+
+    _mat.ior                = float3(IOR_GLASS_RGB);      // Index of Refraction
+
+    _mat.ambientOcclusion   = materialOcclusion();
+
+}
+
+Material materialNew() {
+    Material mat;
+    materialNew(mat);
+    return mat;
+}
+
+Material materialNew(float3 albedo, float sdf) {
+    Material mat = materialNew();
+    mat.albedo.rgb = albedo;
+    mat.sdf = sdf;
+    return mat;
+}
+
+Material materialNew(float3 albedo, float roughness, float metallic, float sdf) {
+    Material mat = materialNew();
+    mat.albedo.rgb = albedo;
+    mat.metallic = metallic;
+    mat.roughness = roughness;
+    mat.sdf = sdf;
+    return mat;
+}
+
+// End include: ../material/new.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Cast a ray
+use: <float> castRay( in <float3> pos, in <float3> nor )
+*/
+
+Material raymarchCast( in float3 ro, in float3 rd ) {
+    float tmin = RAYMARCH_MIN_DIST;
+    float tmax = RAYMARCH_MAX_DIST;
+
+    float t = tmin;
+    Material m = materialNew();
+    m.valid = false;
+    for (int i = 0; i < RAYMARCH_SAMPLES; i++) {
+        Material res = RAYMARCH_MAP_FNC(ro + rd * t);
+        float dist = res.sdf;
+        if (dist < RAYMARCH_MIN_HIT_DIST || t > tmax)
+            break;
+        m = res;
+        t += res.sdf;
+    }
+
+    m.sdf = t;
+    return m;
+}
+
+// End include: cast.glsl
+// Included from: ao.glsl
+// Already included or not found: map.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Calculate Ambient Occlusion. See calcAO in https://www.shadertoy.com/view/lsKcDD
+use: <float> raymarchAO( in <float3> pos, in <float3> nor )
+examples:
+    - /shaders/lighting_raymarching.frag
+*/
+
+float raymarchAO(in float3 pos, in float3 nor) {
+    float occ = 0.0;
+    float sca = 1.0;
+    const float samplesFactor = 1.0 / float(RAYMARCH_AO_SAMPLES-1);
+    for (int i = 0; i < RAYMARCH_AO_SAMPLES; i++) {
+        float h = RAYMARCH_AO_MIN_DIST + RAYMARCH_AO_MAX_DIST * float(i) * samplesFactor;
+        float d = RAYMARCH_MAP_FNC(pos + h * nor).sdf;
+        occ += (h - d) * sca;
+        sca *= RAYMARCH_AO_FALLOFF;
+    }
+    return saturate(1.0 - RAYMARCH_AO_INTENSITY * occ);
+}
+
+// End include: ao.glsl
+// Included from: normal.glsl
+// Already included or not found: map.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Calculate normals http://iquilezles.org/www/articles/normalsSDF/normalsSDF.htm
+use: <float> raymarchNormal( in <float3> pos )
+examples:
+    - /shaders/lighting_raymarching.frag
+*/
+
+float3 raymarchNormal(float3 pos, float2 pixel) {
+   float2 offset = float2(1.0, -1.0) * pixel;
+   return normalize( offset.xyy * RAYMARCH_MAP_FNC( pos + offset.xyy ).sdf +
+                     offset.yyx * RAYMARCH_MAP_FNC( pos + offset.yyx ).sdf +
+                     offset.yxy * RAYMARCH_MAP_FNC( pos + offset.yxy ).sdf +
+                     offset.xxx * RAYMARCH_MAP_FNC( pos + offset.xxx ).sdf );
+}
+
+float3 raymarchNormal(float3 pos, float e) {
+   float2 offset = float2(1.0, -1.0) * e;
+   return normalize( offset.xyy * RAYMARCH_MAP_FNC( pos + offset.xyy ).sdf +
+                     offset.yyx * RAYMARCH_MAP_FNC( pos + offset.yyx ).sdf +
+                     offset.yxy * RAYMARCH_MAP_FNC( pos + offset.yxy ).sdf +
+                     offset.xxx * RAYMARCH_MAP_FNC( pos + offset.xxx ).sdf );
+}
+
+float3 raymarchNormal( in float3 pos ) {
+   return raymarchNormal(pos, RAYMARCH_NORMAL_OFFSET);
+}
+
+// End include: normal.glsl
+// Included from: shading.glsl
+// Already included or not found: normal.glsl
+// Already included or not found: cast.glsl
+// Already included or not found: ao.glsl
+// Included from: softShadow.glsl
+// Already included or not found: map.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Calculate soft shadows http://iquilezles.org/www/articles/rmshadows/rmshadows.htm
+use: <float> raymarchSoftshadow( in <float3> ro, in <float3> rd )
+options:
+    - RAYMARCHSOFTSHADOW_ITERATIONS: shadow quality
+    - RAYMARCH_SHADOW_MIN_DIST: minimum shadow distance
+    - RAYMARCH_SHADOW_MAX_DIST: maximum shadow distance
+    - RAYMARCH_SHADOW_SOLID_ANGLE: light size
+examples:
+    - /shaders/lighting_raymarching.frag
+*/
+
+float raymarchSoftShadow(float3 ro, float3 rd) {
+    const float mint = RAYMARCH_SHADOW_MIN_DIST;
+    const float maxt = RAYMARCH_SHADOW_MAX_DIST;
+    const float w = RAYMARCH_SHADOW_SOLID_ANGLE;
+
+    float res = 1.0;
+    float t = mint;
+    for (int i = 0; i < RAYMARCH_SOFTSHADOW_ITERATIONS; i++) {
+        if (t >= maxt)
+            break;
+        float h = RAYMARCH_MAP_FNC(ro + t * rd).sdf;
+        res = min(res, h / (w * t));
+
+        t += clamp(h, RAYMARCH_SHADOW_MIN_DIST, RAYMARCH_SHADOW_MAX_DIST);
+        if (res < -1.0 || t > maxt)
+            break;
+    }
+    res = max(res, -1.0);
+    return 0.25 * (1.0 + res) * (1.0 + res) * (2.0 - res);
+}
+
+// End include: softShadow.glsl
+// Included from: ../shadingData/new.glsl
+// Included from: shadingData.glsl
+/*
+contributors:  Shadi El Hajj
+description: Structure to hold shading variables
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+struct ShadingData {
+   float3 V;
+   float3 N;
+   float3 H;
+   float3 L;
+   float3 R;
+
+   float NoV;
+   float NoL;
+   float NoH;
+
+   float roughness;
+   float linearRoughness;
+   float3 diffuseColor;
+   float3 specularColor;
+
+   float3 energyCompensation;
+
+   float3 directDiffuse;
+   float3 directSpecular;
+   float3 indirectDiffuse;
+   float3 indirectSpecular;
+};
+
+// End include: shadingData.glsl
+// Already included or not found: ../material.glsl
+// Included from: ../reflection.glsl
+// Already included or not found: ../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    This function calculates the reflection vector of a given vector and normal.
+    It also takes into account the roughness of the material.
+    If MATERIAL_ANISOTROPY is defined, it will also take into account the anisotropy direction.
+    If MODEL_VERTEX_TANGENT is defined, it will use the tangentToWorld matrix to calculate the anisotropy direction.
+use: <float3> reflection(<float3> vector, <float3> normal, <float> roughness);
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 reflection(const in float3 _V, const in float3 _N, const in float _roughness) {
+        // Reflect
+
+    return reflect(-_V, _N);
+
+}
+
+// End include: ../reflection.glsl
+// Included from: ../ior/reflectance2f0.glsl
+/*
+contributors: Shadi El Hajj
+description: Compute F0 for perceptual reflectance parameter. From Sébastien Lagarde's paper "Moving Frostbite to PBR".
+use: <float> reflectance2f0(<float> reflectance)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float reflectance2f0(const float reflectance) { return 0.16 * reflectance * reflectance; }
+// End include: ../ior/reflectance2f0.glsl
+// Included from: ../common/perceptual2linearRoughness.glsl
+/*
+contributors: Shadi El Hajj
+description: Classic Disney reparametrisation of roughness from Burley's paper "Physically Based Shading At Disney". Sébastien Lagarde's recommends clamping perceptual roughness to 0.045 in his paper "Moving Frostbite to PBR".
+use: <float> perceptual2linearRoughness(<float> perceptualRoughness)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float perceptual2linearRoughness(float perceptualRoughness) {
+    perceptualRoughness = clamp(perceptualRoughness, MIN_PERCEPTUAL_ROUGHNESS, 1.0);
+    return perceptualRoughness * perceptualRoughness;
+}
+
+// End include: ../common/perceptual2linearRoughness.glsl
+
+/*
+contributors:  Shadi El Hajj
+description: ShadingData constructor
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+ShadingData shadingDataNew() {
+   ShadingData shadingData;
+
+   shadingData.V = float3(0.0, 0.0, 0.0);
+   shadingData.N = float3(0.0, 0.0, 0.0);
+   shadingData.H = float3(0.0, 0.0, 0.0);
+   shadingData.L = float3(0.0, 0.0, 0.0);
+   shadingData.R = float3(0.0, 0.0, 0.0);
+
+   shadingData.NoV = 0.0;
+   shadingData.NoL = 0.0;
+   shadingData.NoH = 0.0;
+
+   shadingData.roughness = 0.0;
+   shadingData.linearRoughness = 0.0;
+   shadingData.diffuseColor = float3(0.0, 0.0, 0.0);
+   shadingData.specularColor = float3(0.0, 0.0, 0.0);
+
+   shadingData.energyCompensation = float3(1.0, 1.0, 1.0);
+
+   shadingData.directDiffuse = float3(0.0, 0.0, 0.0);
+   shadingData.directSpecular = float3(0.0, 0.0, 0.0);
+   shadingData.indirectDiffuse = float3(0.0, 0.0, 0.0);
+   shadingData.indirectSpecular = float3(0.0, 0.0, 0.0);
+
+   return shadingData;
+}
+
+void shadingDataNew(Material mat, inout ShadingData shadingData) {
+   float dielectricF0 = reflectance2f0(mat.reflectance);
+   shadingData.N = mat.normal;
+   shadingData.R = reflection(shadingData.V, shadingData.N, mat.roughness);
+   shadingData.NoV = dot(shadingData.N, shadingData.V);
+   shadingData.roughness = max(mat.roughness, MIN_PERCEPTUAL_ROUGHNESS);
+   shadingData.linearRoughness = perceptual2linearRoughness(shadingData.roughness);
+   shadingData.diffuseColor = mat.albedo.rgb * (1.0 - mat.metallic);
+   shadingData.specularColor = mix(float3(dielectricF0, dielectricF0, dielectricF0), mat.albedo.rgb, mat.metallic);
+}
+
+// End include: ../shadingData/new.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    Material Constructor. Designed to integrate with GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use:
+    - void raymarchMaterial(in <float3> ro, in <float3> rd, out material _mat)
+    - material raymarchMaterial(in <float3> ro, in <float3> rd)
+options:
+    - LIGHT_POSITION: in glslViewer is u_light
+    - LIGHT_DIRECTION
+    - LIGHT_COLOR
+    - RAYMARCH_AMBIENT
+    - RAYMARCH_SHADING_FNC(RAY, POSITION, NORMAL, ALBEDO)
+examples:
+    - /shaders/lighting_raymarching.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 raymarchDefaultShading(Material m, ShadingData shadingData) {
+
+    // This are here to be access by RAYMARCH_AMBIENT
+    float3 worldNormal = m.normal;
+    float3 worldPosition = m.position;
+
+    float3 lig = normalize(LIGHT_POSITION - m.position);
+
+    float3 ref = reflect(-shadingData.V, m.normal);
+    float occ = raymarchAO(m.position, m.normal);
+
+    float3 hal = normalize(lig + shadingData.V);
+    float amb = saturate(0.5 + 0.5 * m.normal.y);
+    float dif = saturate(dot(m.normal, lig));
+    float bac = saturate(dot(m.normal, normalize(float3(-lig.x, 0.0, -lig.z)))) * saturate(1.0 - m.position.y);
+    float dom = smoothstep( -0.1, 0.1, ref.y );
+    float fre = pow(saturate(1.0 + dot(m.normal, -shadingData.V)), 2.0);
+
+    dif *= raymarchSoftShadow(m.position, lig);
+    dom *= raymarchSoftShadow(m.position, ref);
+
+    float3 env = RAYMARCH_AMBIENT;
+    float3 shade = float3(0.0, 0.0, 0.0);
+    shade += 1.30 * dif * LIGHT_COLOR;
+    shade += 0.40 * amb * occ * env;
+    shade += 0.50 * dom * occ * env;
+    shade += 0.50 * bac * occ * 0.25;
+    shade += 0.25 * fre * occ;
+
+    return float4(m.albedo.rgb * shade, m.albedo.a);
+}
+
+// End include: shading.glsl
+// Included from: fog.glsl
+/*
+contributors: Inigo Quiles
+description: Add fog to the scene. See https://iquilezles.org/articles/fog/
+use: float3 raymarchFog(in <float3> pixelColor, float distanceToPoint)
+options:
+    - FOG_DENSITY
+    - FOG_FALLOFF
+    - FOG_COLOR_COOL
+    - FOG_COLOR_WARM
+*/
+
+float3 raymarchFog(in float3 col,   // color of pixel
+                in float t) {   // distance to point
+    float fogAmount = 1.0 - exp(-t * FOG_DENSITY);
+    return mix(col, FOG_COLOR_COOL, fogAmount);
+}
+
+float3 raymarchColorFog(in float3 col,      // color of pixel
+                      in float t,       // distance to point
+                      in float3 rd,       // camera to point
+                      in float3 lig) {    // sun direction
+    float fogAmount = 1.0 - exp(-t * FOG_DENSITY);
+    float sunAmount = max(dot(rd, lig), 0.0);
+    float3 fogColor = mix(FOG_COLOR_COOL, FOG_COLOR_WARM, pow(sunAmount, 8.0));
+    return mix(col, fogColor, fogAmount);
+}
+
+float3 raymarchHeightFog( in float3 col,     // color of pixel
+                        in float t,      // distance to point
+                        in float3 ro,      // camera position
+                        in float3 rd) {    // camera to point vector
+    float fogAmount = (FOG_DENSITY / FOG_FALLOFF) * exp(-ro.y * FOG_FALLOFF) * (1.0 - exp(-t * rd.y * FOG_FALLOFF)) / rd.y;
+    return mix(col, FOG_COLOR_COOL, saturate(fogAmount));
+}
+
+float3 raymarchFog(in float3 col, in float t, in float3 ro, in float3 rd){
+    if (FOG_DENSITY > 0.0 && FOG_FALLOFF > 0.0) {
+        return raymarchHeightFog(col, t, ro, rd);
+    }
+    else if (FOG_DENSITY > 0.0) {
+            return raymarchFog(col, t);
+    }
+    else {
+        return col;
+    }
+}
+
+// End include: fog.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Default raymarching renderer
+use:
+    - <float4> raymarchDefaultRender( in <float3> rayOriging, in <float3> rayDirection, in <float3> cameraForward)
+    - <float4> raymarchDefaultRender( in <float3> rayOriging, in <float3> rayDirection, in <float3> cameraForward, out <float> eyeDepth )
+    - <float4> raymarchDefaultRender( in <float3> rayOriging, in <float3> rayDirection, in <float3> cameraForward, out <float> eyeDepth, out <Material> res )
+    - <float4> raymarchDefaultRender( in <float3> rayOriging, in <float3> rayDirection, in <float3> cameraForward, out <float3> eyeDepth, out <float3> worldPosition, out <float3> worldNormal )
+options:
+    - RAYMARCH_BACKGROUND: float3(0.0)
+    - RAYMARCH_AOV: return AOVs in a Material structure
+examples:
+    - /shaders/lighting_raymarching.frag
+*/
+
+float4 raymarchDefaultRender( in float3 rayOrigin, in float3 rayDirection, float3 cameraForward,
+                            out float dist ,out float eyeDepth, out Material res) {
+
+    res = raymarchCast(rayOrigin, rayDirection);
+    float t = res.sdf;
+    float3 worldPos = rayOrigin + t * rayDirection;
+    float3 worldNormal = raymarchNormal( worldPos );
+
+    float4 color = float4(RAYMARCH_BACKGROUND, 0.0);
+    if (res.valid) {
+        res.position = worldPos;
+        res.normal = worldNormal;
+        res.ambientOcclusion = raymarchAO(res.position, res.normal);
+        ShadingData shadingData = shadingDataNew();
+        shadingData.V = -rayDirection;
+        color = RAYMARCH_SHADING_FNC(res, shadingData);
+        dist = t;
+    } else {
+        dist = RAYMARCH_MAX_DIST;
+    }
+
+    color.rgb = raymarchFog(color.rgb, t, rayOrigin, rayDirection);
+
+    eyeDepth = 0.0;
+
+    return color;
+}

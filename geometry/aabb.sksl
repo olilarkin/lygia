@@ -1,0 +1,158 @@
+// Included from: aabb/centroid.glsl
+// Included from: aabb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: This file contains the definition of the AABB struct
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct AABB {
+    float3 min;
+    float3 max;
+};
+// End include: aabb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Return center of a AABB
+use: <float3> centroid(<AABB> box)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 centroid(const in AABB _box) { return (_box.min + _box.max) * 0.5; }
+// End include: aabb/centroid.glsl
+// Included from: aabb/contain.glsl
+
+// Already included or not found: aabb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Compute if point is inside AABB
+use: <bool> contain(<AABB> box, <float3> point )
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+bool contain(const in AABB box, const in float3 point ) {
+    return  all( lessThanEqual(point, box.max) ) &&
+            all( lessThan(box.min, point) );
+}
+
+// End include: aabb/contain.glsl
+// Included from: aabb/diagonal.glsl
+
+// Already included or not found: aabb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Return the diagonal vector of a AABB
+use: <float> diagonal(<AABB> box )
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 diagonal(const in AABB box) { return abs(box.max - box.min); }
+
+// End include: aabb/diagonal.glsl
+// Included from: aabb/expand.glsl
+
+// Already included or not found: aabb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Expand AABB
+use: <bool> expand(<AABB> box, <AABB|float3|float> point )
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+void expand(inout AABB _box, const in float _value ) {
+    _box.min -= _value;
+    _box.max += _value;
+}
+
+void expand(inout AABB _box, const in float3 _point ) {
+    _box.min = min(_box.min, _point);
+    _box.max = max(_box.max, _point);
+}
+
+void expand(inout AABB _box, const in AABB _other ) {
+    expand(_box, _other.min);
+    expand(_box, _other.max);
+}
+
+// End include: aabb/expand.glsl
+// Included from: aabb/intersect.glsl
+// Already included or not found: aabb.glsl
+// Included from: ../../lighting/ray.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Ray Structure
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Ray {
+    float3 origin;
+    float3 direction;
+};
+// End include: ../../lighting/ray.glsl
+
+/*
+contributors: Dominik Schmid
+description: |
+    Compute the near and far intersections of the cube (stored in the x and y components) using the slab method
+    no intersection means vec.x > vec.y (really tNear > tFar) https://gist.github.com/DomNomNom/46bb1ce47f68d255fd5d
+use: <float2> intersect(<AABB> box, <float3> rayOrigin, <float3> rayDir)
+*/
+
+float2 intersect(const in AABB box, const in float3 rayOrigin, const in float3 rayDir) {
+    float3 tMin = (box.min - rayOrigin) / rayDir;
+    float3 tMax = (box.max - rayOrigin) / rayDir;
+    float3 t1 = min(tMin, tMax);
+    float3 t2 = max(tMin, tMax);
+    float tNear = max(max(t1.x, t1.y), t1.z);
+    float tFar = min(min(t2.x, t2.y), t2.z);
+    return float2(tNear, tFar);
+}
+
+float2 intersect(const in AABB box, const in Ray ray) {
+    float3 tMin = (box.min - ray.origin) / ray.direction;
+    float3 tMax = (box.max - ray.origin) / ray.direction;
+    float3 t1 = min(tMin, tMax);
+    float3 t2 = max(tMin, tMax);
+    float tNear = max(max(t1.x, t1.y), t1.z);
+    float tFar = min(min(t2.x, t2.y), t2.z);
+    return float2(tNear, tFar);
+}
+
+// End include: aabb/intersect.glsl
+// Included from: aabb/square.glsl
+// Already included or not found: diagonal.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Square an AABB using the longest side
+use: <void> square(<AABB> box)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+void square(AABB& _box) {
+    float3 diag   = diagonal(_box) * 0.5;
+    float3 cntr   = _box.min + diag;
+    float mmax  = max( abs(diag.x), max( abs(diag.y), abs(diag.z) ) );
+    _box.max    = cntr + mmax;
+    _box.min    = cntr - mmax;
+}
+
+// End include: aabb/square.glsl

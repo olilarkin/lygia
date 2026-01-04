@@ -1,0 +1,98 @@
+const float SAMPLER_TYPE = sampler2D;
+const float SAMPLESMOOTH_POLYNOMIAL = cubic;
+
+// Included from: ../math/cubic.glsl
+/*
+contributors: Inigo Quiles
+description: cubic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> cubic(<float|float2|float3|float4> value[, <float> in, <float> out]);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float cubic(const in float v) { return v*v*(3.0-2.0*v); }
+float2  cubic(const in float2 v)  { return v*v*(3.0-2.0*v); }
+float3  cubic(const in float3 v)  { return v*v*(3.0-2.0*v); }
+float4  cubic(const in float4 v)  { return v*v*(3.0-2.0*v); }
+
+float cubic(const in float v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float v2 = v * v;
+    float v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float2 cubic(const in float2 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float2 v2 = v * v;
+    float2 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float3 cubic(const in float3 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float3 v2 = v * v;
+    float3 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float4 cubic(const in float4 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float4 v2 = v * v;
+    float4 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+// End include: ../math/cubic.glsl
+// Included from: ../math/quintic.glsl
+/*
+contributors: Inigo Quiles
+description: quintic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> quintic(<float|float2|float3|float4> value);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float quintic(const in float v) { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float2  quintic(const in float2 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float3  quintic(const in float3 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float4  quintic(const in float4 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+
+// End include: ../math/quintic.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Inigo Quiles
+description: avoid the ugly artifacts of bilinear texture filtering. You can find more information here https://iquilezles.org/articles/texture
+use: <float4> sampleSmooth(<SAMPLER_TYPE> tex, <float2> st, <float2> texResolution)
+options:
+    - SAMPLER_FNC(TEX, UV): nan
+    - SAMPLESMOOTH_POLYNOMIAL: cubic or quartic
+examples:
+    - /shaders/sample_filter_nearest.frag
+*/
+
+float4 sampleSmooth(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    st *= texResolution + 0.5;
+    float2 fst = fract( st );
+    st = floor( st );
+    st += SAMPLESMOOTH_POLYNOMIAL(fst);
+    st = (st - 0.5) / texResolution;
+    return SAMPLER_FNC( tex, st );
+}

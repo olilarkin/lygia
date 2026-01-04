@@ -1,0 +1,124 @@
+const float NOISED_RANDOM2_FNC = srandom2;
+const float NOISED_RANDOM3_FNC = srandom3;
+
+// Included from: srandom.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Signed Random
+use: srandomX(<float2|float3> x)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float srandom(in float x) {
+  return -1. + 2. * fract(sin(x) * 43758.5453);
+}
+
+float srandom(in float2 st) {
+  return -1. + 2. * fract(sin(dot(st.xy, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float srandom(in float3 pos) {
+  return -1. + 2. * fract(sin(dot(pos.xyz, float3(70.9898, 78.233, 32.4355))) * 43758.5453123);
+}
+
+float srandom(in float4 pos) {
+    float dot_product = dot(pos, float4(12.9898,78.233,45.164,94.673));
+    return -1. + 2. * fract(sin(dot_product) * 43758.5453);
+}
+
+float2 srandom2(in float2 st) {
+    const float2 k = float2(.3183099, .3678794);
+    st = st * k + k.yx;
+    return -1. + 2. * fract(16. * k * fract(st.x * st.y * (st.x + st.y)));
+}
+
+float3 srandom3(in float3 p) {
+    p = float3( dot(p, float3(127.1, 311.7, 74.7)),
+            dot(p, float3(269.5, 183.3, 246.1)),
+            dot(p, float3(113.5, 271.9, 124.6)));
+    return -1. + 2. * fract(sin(p) * 43758.5453123);
+}
+
+float2 srandom2(in float2 p, const in float tileLength) {
+    p = mod(p, float2(tileLength));
+    return srandom2(p);
+}
+
+float3 srandom3(in float3 p, const in float tileLength) {
+    p = mod(p, float3(tileLength));
+    return srandom3(p);
+}
+
+// End include: srandom.glsl
+
+/*
+contributors: Inigo Quilez
+description: Returns 2D/3D value noise in the first channel and in the rest the derivatives. For more details read this nice article http://www.iquilezles.org/www/articles/gradientnoise/gradientnoise.htm
+use: noised(<float2|float3> space)
+options:
+    NOISED_QUINTIC_INTERPOLATION: Quintic interpolation on/off. Default is off.
+examples:
+    - /shaders/generative_noised.frag
+*/
+
+// return gradient noise (in x) and its derivatives (in yz)
+float3 noised (in float2 p) {
+    // grid
+    float2 i = floor( p );
+    float2 f = fract( p );
+
+    // quintic interpolation
+    float2 u = f * f * f * (f * (f * 6. - 15.) + 10.);
+    float2 du = 30. * f * f * (f * (f - 2.) + 1.);
+
+    float2 ga = NOISED_RANDOM2_FNC(i + float2(0., 0.));
+    float2 gb = NOISED_RANDOM2_FNC(i + float2(1., 0.));
+    float2 gc = NOISED_RANDOM2_FNC(i + float2(0., 1.));
+    float2 gd = NOISED_RANDOM2_FNC(i + float2(1., 1.));
+
+    float va = dot(ga, f - float2(0., 0.));
+    float vb = dot(gb, f - float2(1., 0.));
+    float vc = dot(gc, f - float2(0., 1.));
+    float vd = dot(gd, f - float2(1., 1.));
+
+    return float3( va + u.x*(vb-va) + u.y*(vc-va) + u.x*u.y*(va-vb-vc+vd),   // value
+                ga + u.x*(gb-ga) + u.y*(gc-ga) + u.x*u.y*(ga-gb-gc+gd) +  // derivatives
+                du * (u.yx*(va-vb-vc+vd) + float2(vb,vc) - va));
+}
+
+float4 noised (in float3 pos) {
+    // grid
+    float3 p = floor(pos);
+    float3 w = fract(pos);
+
+    // quintic interpolant
+    float3 u = w * w * w * ( w * (w * 6. - 15.) + 10. );
+    float3 du = 30.0 * w * w * ( w * (w - 2.) + 1.);
+
+    // gradients
+    float3 ga = NOISED_RANDOM3_FNC(p + float3(0., 0., 0.));
+    float3 gb = NOISED_RANDOM3_FNC(p + float3(1., 0., 0.));
+    float3 gc = NOISED_RANDOM3_FNC(p + float3(0., 1., 0.));
+    float3 gd = NOISED_RANDOM3_FNC(p + float3(1., 1., 0.));
+    float3 ge = NOISED_RANDOM3_FNC(p + float3(0., 0., 1.));
+    float3 gf = NOISED_RANDOM3_FNC(p + float3(1., 0., 1.));
+    float3 gg = NOISED_RANDOM3_FNC(p + float3(0., 1., 1.));
+    float3 gh = NOISED_RANDOM3_FNC(p + float3(1., 1., 1.));
+
+    // projections
+    float va = dot(ga, w - float3(0., 0., 0.));
+    float vb = dot(gb, w - float3(1., 0., 0.));
+    float vc = dot(gc, w - float3(0., 1., 0.));
+    float vd = dot(gd, w - float3(1., 1., 0.));
+    float ve = dot(ge, w - float3(0., 0., 1.));
+    float vf = dot(gf, w - float3(1., 0., 1.));
+    float vg = dot(gg, w - float3(0., 1., 1.));
+    float vh = dot(gh, w - float3(1., 1., 1.));
+
+    // interpolations
+    return float4( va + u.x*(vb-va) + u.y*(vc-va) + u.z*(ve-va) + u.x*u.y*(va-vb-vc+vd) + u.y*u.z*(va-vc-ve+vg) + u.z*u.x*(va-vb-ve+vf) + (-va+vb+vc-vd+ve-vf-vg+vh)*u.x*u.y*u.z,    // value
+                ga + u.x*(gb-ga) + u.y*(gc-ga) + u.z*(ge-ga) + u.x*u.y*(ga-gb-gc+gd) + u.y*u.z*(ga-gc-ge+gg) + u.z*u.x*(ga-gb-ge+gf) + (-ga+gb+gc-gd+ge-gf-gg+gh)*u.x*u.y*u.z +   // derivatives
+                du * (float3(vb,vc,ve) - va + u.yzx*float3(va-vb-vc+vd,va-vc-ve+vg,va-vb-ve+vf) + u.zxy*float3(va-vb-ve+vf,va-vb-vc+vd,va-vc-ve+vg) + u.yzx*u.zxy*(-va+vb+vc-vd+ve-vf-vg+vh) ));
+}

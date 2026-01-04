@@ -1,0 +1,13 @@
+/*
+contributors: Matt DesLauriers
+description: Performs a smoothstep using standard derivatives for anti-aliased edges at any level of magnification. From https://github.com/glslify/glsl-aastep
+use: aastep(<float> threshold, <float> value)
+option:
+    AA_EDGE: in the absence of derivatives you can specify the antialiasing factor
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/draw/aastep.frag
+*/
+
+float aastep(float threshold, float value) {
+    return step(threshold, value);
+}

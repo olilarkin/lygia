@@ -1,0 +1,44 @@
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linear(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: linearIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linearIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float linearIn(in float t) { return t; }
+
+// End include: linearIn.glsl
+// Included from: linearOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linearOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float linearOut(in float t) { return t; }
+
+// End include: linearOut.glsl
+// Included from: linearInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linearInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float linearInOut(in float t) { return t; }
+
+// End include: linearInOut.glsl

@@ -1,0 +1,43 @@
+// Included from: ../../math/powFast.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: fast approximation to pow()
+use: <float> powFast(<float> x, <float> exp)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float powFast(const in float a, const in float b) { return a / ((1. - b) * a + b); }
+
+// End include: ../../math/powFast.glsl
+// Included from: ../toShininess.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convertes from PBR roughness/metallic to a shininess factor (typaclly use on diffuse/specular/ambient workflow)
+use: float toShininess(<float> roughness, <float> metallic)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toShininess(const in float roughness, const in float metallic) {
+    float s = .95 - roughness * 0.5;
+    s *= s;
+    s *= s;
+    return s * (80.0 + 160.0 * (1.0-metallic));
+}
+// End include: ../toShininess.glsl
+
+// https://github.com/glslify/glsl-specular-blinn-phong
+float specularBlinnPhong(const in float NoH, float shininess) {
+    return SPECULAR_POW(max(0.0, NoH), shininess);
+}
+
+float specularBlinnPhong(ShadingData shadingData) {
+    return specularBlinnPhong(shadingData.NoH, shadingData.roughness);
+}
+
+float specularBlinnPhongRoughness(ShadingData shadingData) {
+    return specularBlinnPhong(shadingData.NoH, toShininess(shadingData.roughness, 0.0));
+}

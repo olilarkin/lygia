@@ -1,0 +1,63 @@
+const float SAMPLER_TYPE = sampler2D;
+const float HUE_EPSILON = 1e-10;
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+// Included from: ../color/space/rgb2heat.glsl
+// Included from: rgb2hue.glsl
+/*
+contributors:
+    - Sam Hocevar
+    - Patricio Gonzalez Vivo
+description: 'Convert a color from RGB to HSL color space.'
+use: <float> rgb2hue(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2hue(const in float3 c) {
+    float4 K = float4(0.0, -0.33333333333333333333, 0.6666666666666666666, -1.0);
+    float4 p = c.g < c.b ? float4(c.bg, K.wz) : float4(c.gb, K.xy);
+    float4 q = c.r < p.x ? float4(p.xyw, c.r) : float4(c.r, p.yzx);
+    float d = q.x - min(q.w, q.y);
+    return abs(q.z + (q.w - q.y) / (6. * d + HUE_EPSILON));
+}
+
+float rgb2hue(const in float4 c) { return rgb2hue(c.rgb); }
+// End include: rgb2hue.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a RGB rainbow pattern back to a single float value
+use: <float> rgb2heat(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2heat(const in float3 c) { return 1.025 - rgb2hue(c) * 1.538461538; }
+float rgb2heat(const in float4 c) { return rgb2heat(c.rgb); }
+// End include: ../color/space/rgb2heat.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample a value encoded on a heatmap
+use: sampleFlow(<SAMPLER_TYPE> tex, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sampleHeatmap(SAMPLER_TYPE tex, float2 st) { return rgb2heat( SAMPLEHEATMAP_SAMPLE_FNC(tex, st) ); }
+float sampleHeatmap(SAMPLER_TYPE tex, float2 st, float _min, float _max) { return  _min + sampleHeatmap(tex, st) * (_max - _min); }

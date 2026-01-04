@@ -1,0 +1,47 @@
+const float SAMPLER_TYPE = sampler2D;
+const float RADIALBLUR_KERNELSIZE = 64;
+const float RADIALBLUR_STRENGTH = .125;
+const float4 RADIALBLUR_TYPE = float4;
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Make a radial blur, with dir as the direction to the center and strength as the amount
+use: radialBlur(<SAMPLER_TYPE> texture, <float2> st, <float2> dir [, <float> strength])
+options:
+    - RADIALBLUR_KERNELSIZE: Default 64
+    - RADIALBLUR_STRENGTH: Default 0.125
+    - RADIALBLUR_TYPE: Default `float4`
+    - RADIALBLUR_SAMPLER_FNC(TEX, UV): Default `sample(tex, TEX, UV)`
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+examples:
+    - /shaders/filter_radialBlur2D.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+RADIALBLUR_TYPE radialBlur(in SAMPLER_TYPE tex, in float2 st, in float2 dir, in float strength) {
+    RADIALBLUR_TYPE color = RADIALBLUR_TYPE(0.);
+    float f_samples = float(RADIALBLUR_KERNELSIZE);
+    float f_factor = 1./f_samples;
+    for (int i = 0; i < RADIALBLUR_KERNELSIZE; i += 2) {
+        color += RADIALBLUR_SAMPLER_FNC(tex, st + float(i) * f_factor * dir * strength);
+        color += RADIALBLUR_SAMPLER_FNC(tex, st + float(i+1) * f_factor * dir * strength);
+    }
+    return color * f_factor;
+}
+
+RADIALBLUR_TYPE radialBlur(in SAMPLER_TYPE tex, in float2 st, in float2 dir) {
+    return radialBlur(tex, st, dir, RADIALBLUR_STRENGTH);
+}

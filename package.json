@@ -10,6 +10,8 @@
   "scripts": {
     "build": "rm -rf dist/* && webpack",
     "build:wesl": "wesl-packager --multiBundle --outDir dist",
+    "build:sksl": "python3 glsl2sksl.py --all",
+    "build:sksl:check": "python3 glsl2sksl.py --check",
     "ci:check": "pnpm test:once && pnpm test:built",
     "lint": "eslint --fix --ext .js .",
     "prepublishOnly": "pnpm build:wesl",

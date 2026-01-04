@@ -1,0 +1,48 @@
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic easing. From https://github.com/stackgl/glsl-easings
+use: quartic<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: quarticIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic in easing. From https://github.com/stackgl/glsl-easings
+use: quarticIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quarticIn(in float t) { return pow(t, 4.0); }
+// End include: quarticIn.glsl
+// Included from: quarticOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic out easing. From https://github.com/stackgl/glsl-easings
+use: quarticOut<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quarticOut(in float t) {
+    float it = t - 1.0;
+    return it * it * it * (1.0 - t) + 1.0;
+}
+// End include: quarticOut.glsl
+// Included from: quarticInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic in/out easing. From https://github.com/stackgl/glsl-easings
+use: quarticInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quarticInOut(in float t) {
+    return t < 0.5
+      ? +8.0 * pow(t, 4.0)
+      : -8.0 * pow(t - 1.0, 4.0) + 1.0;
+}
+// End include: quarticInOut.glsl

@@ -1,0 +1,47 @@
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential easing. From https://github.com/stackgl/glsl-easings
+use: exponential<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: exponentialIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential in easing. From https://github.com/stackgl/glsl-easings
+use: exponentialIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float exponentialIn(in float t) { return t == 0.0 ? t : pow(2.0, 10.0 * (t - 1.0)); }
+// End include: exponentialIn.glsl
+// Included from: exponentialOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential out easing. From https://github.com/stackgl/glsl-easings
+use: exponentialOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float exponentialOut(in float t) { return t == 1.0 ? t : 1.0 - pow(2.0, -10.0 * t); }
+// End include: exponentialOut.glsl
+// Included from: exponentialInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential in/out easing. From https://github.com/stackgl/glsl-easings
+use: exponentialInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float exponentialInOut(in float t) {
+    return t == 0.0 || t == 1.0
+        ? t
+        : t < 0.5
+            ? +0.5 * pow(2.0, (20.0 * t) - 10.0)
+            : -0.5 * pow(2.0, 10.0 - (t * 20.0)) + 1.0;
+}
+// End include: exponentialInOut.glsl

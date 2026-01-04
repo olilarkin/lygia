@@ -1,0 +1,62 @@
+// Included from: ../ray.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Ray Structure
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Ray {
+    float3 origin;
+    float3 direction;
+};
+// End include: ../ray.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Creates a new Ray assigning origin and direction
+use:
+    - rayNew(inout <Ray> ray, [<float3> origin, <float3> direction])
+    - <Ray> rayNew(<float3> origin, [<float3> direction])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+void rayNew(inout Ray ray, float3 origin, float3 direction) {
+    ray.origin = origin;
+    ray.direction = direction;
+}
+
+void rayNew(inout Ray ray, float3 origin) {
+    rayNew(ray, origin, float3(0.0, 0.0, 1.0));
+}
+
+void rayNew(inout Ray ray) {
+    rayNew(ray, float3(0.0, 0.0, 0.0), float3(0.0, 0.0, 1.0));
+}
+
+Ray rayNew(float3 origin, float3 direction) {
+    Ray ray;
+    ray.origin = float3(0.0, 0.0, 0.0);
+    ray.direction = float3(0.0, 0.0, 1.0);
+    rayNew(ray, origin, direction);
+    return ray;
+}
+
+Ray rayNew(float3 origin) {
+    Ray ray;
+    ray.origin = float3(0.0, 0.0, 0.0);
+    ray.direction = float3(0.0, 0.0, 1.0);
+    rayNew(ray, origin);
+    return ray;
+}
+
+Ray rayNew() {
+    Ray ray;
+    ray.origin = float3(0.0, 0.0, 0.0);
+    ray.direction = float3(0.0, 0.0, 1.0);
+    rayNew(ray);
+    return ray;
+}

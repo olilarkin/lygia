@@ -1,0 +1,81 @@
+const float SAMPLER_TYPE = sampler2D;
+const float SAMPLEDOF_BLUR_SIZE = 6.;
+const float SAMPLEDOF_RAD_SCALE = .5;
+const float GOLDEN_ANGLE = 2.39996323;
+const float3 SAMPLEDOF_TYPE = float3;
+
+// Included from: ../color/palette/heatmap.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Heatmap palette
+use: <float3> heatmap(<float> value)
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/color/palette/heatmap.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 heatmap(float v) {
+    float3 r = v * 2.1 - float3(1.8, 1.14, 0.3);
+    return 1.0 - r * r;
+}
+// End include: ../color/palette/heatmap.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Dennis Gustafsson
+description:  http://blog.tuxedolabs.com/2018/05/04/bokeh-depth-of-field-in-single-pass.html
+use: sampleDoF(<SAMPLER_TYPE> texture, <SAMPLER_TYPE> depth, <float2> st, <float> focusPoint, <float> focusScale)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLEDOF_TYPE:
+    - SAMPLEDOF_BLUR_SIZE:
+    - SAMPLEDOF_RAD_SCALE:
+    - SAMPLEDOF_DEPTH_SAMPLE_FNC(TEX, UV):
+    - SAMPLEDOF_COLOR_SAMPLE_FNC(TEX, UV):
+    - SAMPLEDOF_DEBUG
+    - RESOLUTION
+*/
+
+// Smaller = nicer blur, larger = faster
+
+float getBlurSize(float depth,float focusPoint,float focusScale){
+    float coc = clamp((1./focusPoint-1./depth)*focusScale,-1.,1.);
+    return abs(coc) * SAMPLEDOF_BLUR_SIZE;
+}
+
+SAMPLEDOF_TYPE sampleDoF(SAMPLER_TYPE tex, SAMPLER_TYPE texDepth, float2 st, float focusPoint, float focusScale) {
+    float pct = 0.0;
+    float ang = 0.0;
+
+    float centerDepth = SAMPLEDOF_DEPTH_SAMPLE_FNC(texDepth, st);
+    float centerSize = getBlurSize(centerDepth, focusPoint, focusScale);
+    float2 pixelSize = 1./RESOLUTION.xy;
+    SAMPLEDOF_TYPE color = SAMPLEDOF_COLOR_SAMPLE_FNC(tex, st);
+
+    float tot = 1.0;
+    float radius = SAMPLEDOF_RAD_SCALE;
+    for (ang = 0.0; radius < SAMPLEDOF_BLUR_SIZE; ang += GOLDEN_ANGLE) {
+        float2 tc = st + float2(cos(ang), sin(ang)) * pixelSize * radius;
+        float sampleDepth = SAMPLEDOF_DEPTH_SAMPLE_FNC(texDepth, tc);
+        float sampleSize = getBlurSize(sampleDepth, focusPoint, focusScale);
+        if (sampleDepth > centerDepth)
+            sampleSize = clamp(sampleSize, 0.0, centerSize*2.0);
+        pct = smoothstep(radius-0.5, radius+0.5, sampleSize);
+        SAMPLEDOF_TYPE sampleColor = SAMPLEDOF_COLOR_SAMPLE_FNC(tex, tc);
+        color += mix(color/tot, sampleColor, pct);
+        tot += 1.0;
+        radius += SAMPLEDOF_RAD_SCALE/radius;
+    }
+    return color /= tot;
+}

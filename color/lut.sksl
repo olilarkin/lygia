@@ -1,0 +1,84 @@
+const float SAMPLER_TYPE = sampler2D;
+const float SAMPLE2DCUBE_CELLS_PER_SIDE = 8.0;
+const float LUT_N_ROWS = 1;
+const float LUT_CELL_SIZE = 32.0;
+const float LUT_CELLS_PER_SIDE = 8.0;
+
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors:
+    - Matt DesLauriers
+    - Johan Ismael
+    - Patricio Gonzalez Vivo
+description: Use LUT textures to modify colors (float4 and float3) or a position in a gradient (float2 and floats)
+use: lut(<SAMPLER_TYPE> texture, <float4|float3|float2|float> value [, int row])
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - LUT_N_ROWS: only useful on row LUTs to stack several of those one on top of each other
+    - LUT_CELL_SIZE: cell side. DEfault. 32
+    - LUT_SQUARE: the LUT have a SQQUARE shape and not just a long row
+    - LUT_FLIP_Y: hen defined it expects a vertically flipled texture
+examples:
+    - /shaders/color_lut.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// Data about how the LUTs rows are encoded
+const float LUT_WIDTH = LUT_CELL_SIZE*LUT_CELL_SIZE;
+const float LUT_OFFSET = 1./ float( LUT_N_ROWS );
+const float4 LUT_SIZE = float4(LUT_WIDTH, LUT_CELL_SIZE, 1./LUT_WIDTH, 1./LUT_CELL_SIZE);
+
+// Apply LUT to a COLOR
+// ------------------------------------------------------------
+float4 lut(in SAMPLER_TYPE tex_lut, in float4 color, in int offset) {
+    float3 scaledColor = clamp(color.rgb, float3(0.), float3(1.)) * (LUT_SIZE.y - 1.);
+    float bFrac = fract(scaledColor.z);
+
+    // offset by 0.5 pixel and fit within range [0.5, width-0.5]
+    // to prevent bilinear filtering with adjacent colors
+    float2 texc = (.5 + scaledColor.xy) * LUT_SIZE.zw;
+
+    // offset by the blue slice
+    texc.x += (scaledColor.z - bFrac) * LUT_SIZE.w;
+    texc.y *= LUT_OFFSET;
+    texc.y += float(offset) * LUT_OFFSET;
+    texc.y = 1. - texc.y;
+
+    // sample the 2 adjacent blue slices
+    float4 b0 = SAMPLER_FNC(tex_lut, texc);
+    float4 b1 = SAMPLER_FNC(tex_lut, float2(texc.x + LUT_SIZE.w, texc.y));
+
+    // blend between the 2 adjacent blue slices
+    color = mix(b0, b1, bFrac);
+
+    return color;
+}
+
+float4 lut(in SAMPLER_TYPE tex_lut, in float4 color) { return lut(tex_lut, color, 0); }
+float3 lut(in SAMPLER_TYPE tex_lut, in float3 color, in int offset) { return lut(tex_lut, float4(color, 1.), offset).rgb; }
+float3 lut(in SAMPLER_TYPE tex_lut, in float3 color) { return lut(tex_lut, color, 0).rgb; }

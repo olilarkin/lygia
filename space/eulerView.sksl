@@ -1,0 +1,91 @@
+/*
+contributors:  Shadi El Hajj
+description: Create a view matrix from camera position and camera rotation (euler angles)
+use: <float4x4> eulerView(in <float3> position, in <float3> euler)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+// Included from: ../math/rotate3dX.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dX(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dX(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(1.0,0.0,0.0),
+                float3(0.0,c,s),
+                float3(0.0,-s,c));
+}
+
+// End include: ../math/rotate3dX.glsl
+// Included from: ../math/rotate3dY.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dY(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dY(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(c,0.,-s),
+                float3(0.,1.,0.),
+                float3(s,0.,c));
+}
+
+// End include: ../math/rotate3dY.glsl
+// Included from: ../math/rotate3dZ.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dZ(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dZ(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(c,s,0.),
+                float3(-s,c,0.),
+                float3(0.,0.,1.));
+}
+
+// End include: ../math/rotate3dZ.glsl
+// Included from: translate.glsl
+/*
+contributors:  Shadi El Hajj
+description: Add a translation component to a transform matrix
+use: <float4x4> translate(in <float3x3> matrix, in <float3> tranaslation)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+ float4x4 translate(float3x3 m, float3 translation) {
+    return float4x4(
+        float4(m[0], 0.0),
+        float4(m[1], 0.0),
+        float4(m[2], 0.0),
+        float4(translation, 1.0)
+    );
+}
+
+// End include: translate.glsl
+
+ float4x4 eulerView(float3 position, float3 euler) {
+    float3x3 rotZ = rotate3dZ(euler.z);
+    float3x3 rotX = rotate3dX(euler.x);
+    float3x3 rotY = rotate3dY(euler.y);
+    float3x3 identity = float3x3(1.0);
+    float3x3 rotation = rotY * rotX * rotZ * identity;
+    return translate(rotation, position);
+}

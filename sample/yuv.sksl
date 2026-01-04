@@ -1,0 +1,55 @@
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../color/space/YCbCr2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts YCbCr to RGB according to https://en.wikipedia.org/wiki/YCbCr
+use: YCbCr2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 YCbCr2rgb(const in float3 ycbcr) {
+    float cb = ycbcr.y - .5;
+    float cr = ycbcr.z - .5;
+    float y = ycbcr.x;
+    float r = 1.402 * cr;
+    float g = -.344 * cb - .714 * cr;
+    float b = 1.772 * cb;
+    return float3(r, g, b) + y;
+}
+
+float4 YCbCr2rgb(const in float4 ycbcr) {
+    return float4(YCbCr2rgb(ycbcr.rgb),ycbcr.a);
+}
+
+// End include: ../color/space/YCbCr2rgb.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: a way to solve the YUV camare texture on iOS
+use: sampleYUV(<SAMPLER_TYPE> tex1, <SAMPLER_TYPE> tex2, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleYUV(in SAMPLER_TYPE tex_Y, in SAMPLER_TYPE tex_UV, in float2 st) {
+    float4 yuv = float4(0.);
+    yuv.xw = SAMPLER_FNC(tex_Y, st).ra;
+    yuv.yz = SAMPLER_FNC(tex_UV, st).rg;
+    return YCbCr2rgb(yuv);
+}

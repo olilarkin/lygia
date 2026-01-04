@@ -1,0 +1,77 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float SAMPLER_TYPE = sampler2D;
+const float3 PINCUSHION_TYPE = float3;
+
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pincushion distortion
+use: barrel(SAMPLER_TYPE tex, <float2> st [, <float2|float> distance])
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - PINCUSHION_TYPE: return type, defaults to float3
+    - PINCUSHION_SAMPLER_FNC: function used to sample the input texture, defaults to sample(TEX, UV).rgb
+    - PINCUSHION_OCT_1: one octave of distortion
+    - PINCUSHION_OCT_2: two octaves of distortion
+    - PINCUSHION_OCT_3: three octaves of distortion
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/distort/barrel.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 pincushion(float2 st, float2 pixel, float amt) {
+    float prop = pixel.x / pixel.y; // screen proroption
+    float2 m = float2(0.5, 0.5 / prop); // center coords
+    float2 d = st - m;                // vector from center to current fragment
+    float dist = sqrt(dot(d, d));   // distance of pixel from center
+
+    float power = (TAU / (2.0 * sqrt(dot(m, m)))) * -amt;
+    float bind = (prop < 1.0)? m.x : m.y;
+
+    float A = (power > 0.0)? tan(dist * power) : atan(dist * -power * 10.0);
+    float B = (power > 0.0)? tan(bind * power) : atan(-power * bind * 10.0);
+
+    float2 uv = m + normalize(d) * A * bind/B;
+    return float2(uv.x, uv.y * prop);
+}
+
+PINCUSHION_TYPE pincushion(SAMPLER_TYPE tex, float2 st, float2 pixel, float amt) {
+    float2 uv = pincushion(st, pixel, amt);
+    return PINCUSHION_SAMPLER_FNC(tex, uv);
+}

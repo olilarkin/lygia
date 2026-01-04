@@ -1,0 +1,80 @@
+const float SAMPLER_TYPE = sampler2D;
+const float DILATION_TYPE = float;
+const float DILATION_MAX_RADIUS = 16;
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+// Included from: ../math/sum.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Sum elements of a vector
+use: <float> sum(<float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sum( float v ) { return v; }
+float sum( float2 v ) { return v.x+v.y; }
+float sum( float3 v ) { return v.x+v.y+v.z; }
+float sum( float4 v ) { return v.x+v.y+v.z+v.w; }
+
+// End include: ../math/sum.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: "morphological dilation operation. Based on: \n    https://lettier.github.io/3d-game-shaders-for-beginners/dilation.html\n\
+    \    https://www.shadertoy.com/view/WsyXWc\n"
+use: dilation(<SAMPLER_TYPE> texture, <float2> st, <float2> pixels_scale, <int> passes)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - DILATION_TYPE
+    - DILATION_SAMPLE_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+DILATION_TYPE dilation(SAMPLER_TYPE tex, float2 st, float2 pixel, int radius) {
+    float invKR = 1.0 / float(radius);
+    DILATION_TYPE acc = DILATION_TYPE(0.0);
+    float w = 0.0;
+
+    for(int i = -radius; i <= radius; ++i) {
+        for(int j = -radius; j <= radius; ++j) {
+            float2 rxy = float2(int2(i, j));
+            float2 kst = rxy * invKR * 2.0;
+            float2 texOffset = st + rxy * pixel;
+            float kernel = saturate(1.0 - dot(kst, kst));
+            DILATION_TYPE t = DILATION_SAMPLE_FNC(tex, texOffset);
+            DILATION_TYPE v = t + kernel;
+            if (sum(v) > sum(acc)) {
+                acc = v;
+                w = kernel;
+            }
+        }
+    }
+
+    return acc - w;
+}

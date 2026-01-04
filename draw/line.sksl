@@ -1,0 +1,85 @@
+// Included from: ../sdf/lineSDF.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+
+/*
+contributors: Inigo Quiles
+description: Segment SDF
+use: lineSDF(<float2> st, <float2> A, <float2> B)
+*/
+
+float lineSDF( in float2 st, in float2 a, in float2 b ) {
+    float2 b_to_a = b - a;
+    float2 to_a = st - a;
+    float h = saturate(dot(to_a, b_to_a)/dot(b_to_a, b_to_a));
+    return length(to_a - h * b_to_a );
+}
+
+float lineSDF(float3 p, float3 a, float3 b) {
+    //https://mathworld.wolfram.com/Point-LineDistance3-Dimensional.html
+    return length(cross(p - a, p - b))/length(b - a);
+}
+
+// End include: ../sdf/lineSDF.glsl
+// Included from: fill.glsl
+// Included from: ../math/aastep.glsl
+/*
+contributors: Matt DesLauriers
+description: Performs a smoothstep using standard derivatives for anti-aliased edges at any level of magnification. From https://github.com/glslify/glsl-aastep
+use: aastep(<float> threshold, <float> value)
+option:
+    AA_EDGE: in the absence of derivatives you can specify the antialiasing factor
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/draw/aastep.frag
+*/
+
+float aastep(float threshold, float value) {
+    return step(threshold, value);
+}
+// End include: ../math/aastep.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Fill a SDF. From PixelSpiritDeck https://github.com/patriciogonzalezvivo/PixelSpiritDeck
+use: fill(<float> sdf, <float> size [, <float> edge])
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float fill(float x, float size, float edge) {
+    return 1.0 - smoothstep(size - edge, size + edge, x);
+}
+
+float fill(float x, float size) {
+    return 1.0 - aastep(size, x);
+}
+
+// End include: fill.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    Draw a line between two points. The thickness of the line can be adjusted.
+use: <float> line(<float2> st, <float2> a, <float2> b, <float> thickness)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float line(float2 st, float2 a, float2 b, float thickness) {
+    return fill(lineSDF(st, a, b), thickness);
+}

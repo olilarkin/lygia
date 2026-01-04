@@ -1,0 +1,83 @@
+// Included from: space/rgb2yiq.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Convert from linear RGB to YIQ which was the following range. \nUsing conversion matrices from FCC NTSC Standard (SMPTE C) https://en.wikipedia.org/wiki/YIQ\n"
+use: rgb2yiq(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2YIQ = float3x3(0.300, 0.599, 0.213, 0.5900, -0.2773, -0.5251, 0.1100, -0.3217, 0.3121);
+
+float3 rgb2yiq(const in float3 rgb) { return RGB2YIQ * rgb; }
+float4 rgb2yiq(const in float4 rgb) { return float4(rgb2yiq(rgb.rgb), rgb.a); }
+
+// End include: space/rgb2yiq.glsl
+// Included from: space/yiq2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: "Converts a color in YIQ to linear RGB color. \nFrom https://en.wikipedia.org/wiki/YIQ\n"
+use: <float3|float4> yiq2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 YIQ2RGB = float3x3(1.0, 1.0, 1.0, 0.9469, -0.2747, -1.1085, 0.6235, -0.6357, 1.7020);
+
+float3 yiq2rgb(const in float3 yiq) { return YIQ2RGB * yiq; }
+float4 yiq2rgb(const in float4 yiq) { return float4(yiq2rgb(yiq.rgb), yiq.a); }
+
+// End include: space/yiq2rgb.glsl
+
+/*
+contributors:
+    - Brad Larson
+    - Ben Cochran
+    - Hugues Lismonde
+    - Keitaroh Kobayashi
+    - Alaric Cole
+    - Matthew Clark
+    - Jacob Gundersen
+    - Chris Williams
+    - Patricio Gonzalez Vivo
+description: "Adjust temperature and tint. \nOn mobile does a cheaper algo using Brad\
+    \ Larson https://github.com/BradLarson/GPUImage/blob/master/framework/Source/GPUImageWhiteBalanceFilter.m\
+    \ \nOn non mobile deas a more accurate adjustment using https://docs.unity3d.com/Packages/com.unity.shadergraph@6.9/manual/White-Balance-Node.html\n"
+use: <float3|float4> whiteBalance(<float3|float4> rgb, <float> temperature, <float> tint))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 whiteBalance(in float3 rgb, in float temp, in float tint) {
+    // Get the CIE xy chromaticity of the reference white point.
+    // Note: 0.31271 = x value on the D65 white point
+    float x = 0.31271 - temp * (temp < 0.0 ? 0.1 : 0.05);
+    float standardIlluminantY = 2.87 * x - 3.0 * x * x - 0.27509507;
+    float y = standardIlluminantY + tint * 0.05;
+
+    // CIExyToLMS
+    float Y = 1.0;
+    float X = Y * x / y;
+    float Z = Y * (1.0 - x - y) / y;
+    float L = 0.7328 * X + 0.4296 * Y - 0.1624 * Z;
+    float M = -0.7036 * X + 1.6975 * Y + 0.0061 * Z;
+    float S = 0.0030 * X + 0.0136 * Y + 0.9834 * Z;
+
+    // Calculate the coefficients in the LMS space.
+    const float3 w = float3(0.949237, 1.03542, 1.08728); // D65 white point
+    float3 balance = w/float3(L, M, S);
+
+    // TODO: use our own rgb to lms to rgb
+    const float3x3 lin2lms_mat = float3x3(3.90405e-1, 7.08416e-2, 2.31082e-2, 5.49941e-1, 9.63172e-1, 1.28021e-1, 8.92632e-3, 1.35775e-3, 9.36245e-1);
+
+    const float3x3 lms2lin_mat = float3x3(2.85847e+0, -2.10182e-1, -4.18120e-2, -1.62879e+0, 1.15820e+0, -1.18169e-1, -2.48910e-2, 3.24281e-4, 1.06867e+0);
+
+    float3 lms = lin2lms_mat * rgb;
+    lms *= balance;
+    return lms2lin_mat * lms;
+}
+
+float4 whiteBalance(in float4 color, in float temp, in float tint) { return float4( whiteBalance(color.rgb, temp, tint), color.a); }

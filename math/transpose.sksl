@@ -1,0 +1,5 @@
+/*
+contributors: Mikola Lysenko
+description: transpose matrixes
+use: <float3x3|float4x4> transpose(in <float3x3|float4x4> m)
+*/

@@ -1,0 +1,46 @@
+// Included from: rgb2xyz.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a linear RGB color to XYZ color space. Based on http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: <float3|float4> rgb2xyz(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2XYZ = float3x3(0.4124564, 0.3575761, 0.1804375, 0.2126729, 0.7151522, 0.0721750, 0.0193339, 0.1191920, 0.9503041);
+
+float3 rgb2xyz(const in float3 rgb) { return RGB2XYZ * rgb;}
+float4 rgb2xyz(const in float4 rgb) { return float4(rgb2xyz(rgb.rgb),rgb.a); }
+// End include: rgb2xyz.glsl
+// Included from: xyz2xyY.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts from XYZ to xyY space (Y is the luminance)
+use: <float3|float4> xyz2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 xyz2xyY(const in float3 xyz) {
+    float Y = xyz.y;
+    float f = 1.0 / (xyz.x + xyz.y + xyz.z);
+    float x = xyz.x * f;
+    float y = xyz.y * f;
+    return float3(x, y, Y);
+}
+float4 xyz2xyY(const in float4 xyz) { return float4(xyz2xyY(xyz.xyz), xyz.w);}
+// End include: xyz2xyY.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a linear RGB color to xyY color space.'
+use: <float3|float4> rgb2xyY(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rgb2xyY(float3 rgb) { return xyz2xyY(rgb2xyz(rgb));}
+float4 rgb2xyY(float4 rgb) { return float4(rgb2xyY(rgb.rgb), rgb.a);}

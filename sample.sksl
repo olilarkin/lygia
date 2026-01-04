@@ -1,0 +1,2417 @@
+const float SAMPLER_TYPE = sampler2D;
+const float SAMPLE2DCUBE_CELLS_PER_SIDE = 8.0;
+const float HUE_EPSILON = 1e-10;
+const float4 SAMPLESPRITE_TYPE = float4;
+const float TOMETALLIC_MIN_REFLECTANCE = 0.04;
+const float SAMPLE3DSDF_TYPE = float;
+const float DITHER_INTERLEAVEDGRADIENTNOISE_COORD = sk_FragCoord.xy;
+const float DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION = 255;
+const float HIGHP = highp;
+const float DITHER_VLACHOS_COORD = sk_FragCoord.xy;
+const float DITHER_VLACHOS_PRECISION = 256;
+const float DITHER_TRIANGLENOISE_COORD = sk_FragCoord.xy;
+const float DITHER_TRIANGLENOISE_PRECISION = 255;
+const float DITHER_BLUENOISE_COORD = sk_FragCoord.xy;
+const float DITHER_BLUENOISE_PRECISION = 256;
+const float2 BLUENOISE_TEXTURE_RESOLUTION = float2(1024.0);
+const float DITHER_SHIFT_COORD = sk_FragCoord.xy;
+const float DITHER_SHIFT_PRECISION = 256;
+const float DITHER_BAKER_COORD = sk_FragCoord.xy;
+const float DITHER_BAYER_PRECISION = 256;
+const float DITHER_FNC = ditherVlachos;
+const float SAMPLEDITHER_FNC = ditherBayer;
+const float4 SAMPLETRIPLANAR_TYPE = float4;
+const float SAMPLEDOF_BLUR_SIZE = 6.;
+const float SAMPLEDOF_RAD_SCALE = .5;
+const float GOLDEN_ANGLE = 2.39996323;
+const float3 SAMPLEDOF_TYPE = float3;
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float4 RANDOM_SCALE = float4(443.897, 441.423, .0973, .1099);
+const float4 SAMPLEUNTILE_TYPE = float4;
+const float BRACKETING_ANGLE_DELTA = PI / 20.0;
+const float4 SAMPLEBRACKETING_TYPE = float4;
+const float CAMERA_PROJECTION_MATRIX = u_projectionMatrix;
+const float INVERSE_CAMERA_PROJECTION_MATRIX = inverse(CAMERA_PROJECTION_MATRIX);
+const float SAMPLEBUMPMAP_Z = .01;
+const float SAMPLESHADOWPCF_SAMPLER_FNC = sampleShadowLerp;
+const float SAMPLEFXAA_REDUCE_MIN = (1.0/128.0);
+const float SAMPLEFXAA_REDUCE_MUL = (1.0/8.0);
+const float SAMPLEFXAA_SPAN_MAX = 8.0;
+const float HCV_EPSILON = 1e-10;
+const float SAMPLESMOOTH_POLYNOMIAL = cubic;
+const float SAMPLE_CHANNEL = 0;
+
+// Included from: sample/2DCube.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Use a 2D texture as a 3D one
+use: <float4> sample2DCube(in <SAMPLER_TYPE> lut, in <float3> xyz)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLE2DCUBE_CELL_SIZE
+    - SAMPLE2DCUBE_CELLS_PER_SIDE: defaults to 8
+    - SAMPLE2DCUBE_FNC
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sample2DCube(in SAMPLER_TYPE lut, in float3 xyz) {
+
+    xyz.z = 1.0 - xyz.z;
+
+    xyz *= (cellsSize-1.0);
+    float iz = floor(xyz.z);
+
+    float x0 = mod(iz, cellsPerSide) * cellsSize;
+    float y0 = floor(iz * cellsFactor) * cellsSize;
+
+    float x1 = mod(iz + 1.0, cellsPerSide) * cellsSize;
+    float y1 = floor((iz + 1.0) * cellsFactor) * cellsSize;
+
+    float2 uv0 = float2(x0 + xyz.x + 0.5, y0 + xyz.y + 0.5) * lutSizeFactor;
+    float2 uv1 = float2(x1 + xyz.x + 0.5, y1 + xyz.y + 0.5) * lutSizeFactor;
+
+    uv0.y = 1.0 - uv0.y;
+    uv1.y = 1.0 - uv1.y;
+
+    return mix( SAMPLE2DCUBE_FNC(lut, uv0),
+                SAMPLE2DCUBE_FNC(lut, uv1),
+                xyz.z - iz);
+}
+// End include: sample/2DCube.glsl
+// Included from: sample/derivative.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample derivatives
+use: sampleDerivative(<SAMPLER_TYPE> tex, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (tex2D(...) or texture(...))
+    - USE_DERIVATIVES
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 sampleDerivative(in SAMPLER_TYPE tex, in float2 st, float2 pixel) {
+    float p = SAMPLERDERIVATIVE_FNC(tex, st);
+
+    float center      = SAMPLERDERIVATIVE_FNC(tex, st);
+    float topLeft     = SAMPLERDERIVATIVE_FNC(tex, st - pixel);
+    float left        = SAMPLERDERIVATIVE_FNC(tex, st - float2(pixel.x, .0));
+    float bottomLeft  = SAMPLERDERIVATIVE_FNC(tex, st + float2(-pixel.x, pixel.y));
+    float top         = SAMPLERDERIVATIVE_FNC(tex, st - float2(.0, pixel.y));
+    float bottom      = SAMPLERDERIVATIVE_FNC(tex, st + float2(.0, pixel.y));
+    float topRight    = SAMPLERDERIVATIVE_FNC(tex, st + float2(pixel.x, -pixel.y));
+    float right       = SAMPLERDERIVATIVE_FNC(tex, st + float2(pixel.x, .0));
+    float bottomRight = SAMPLERDERIVATIVE_FNC(tex, st + pixel);
+
+    float dX = topRight + 2. * right + bottomRight - topLeft - 2. * left - bottomLeft;
+    float dY = bottomLeft + 2. * bottom + bottomRight - topLeft - 2. * top - topRight;
+
+    return float2(dX, dY);
+}
+
+// End include: sample/derivative.glsl
+// Included from: sample/heatmap.glsl
+// Already included or not found: ../sampler.glsl
+// Included from: ../color/space/rgb2heat.glsl
+// Included from: rgb2hue.glsl
+/*
+contributors:
+    - Sam Hocevar
+    - Patricio Gonzalez Vivo
+description: 'Convert a color from RGB to HSL color space.'
+use: <float> rgb2hue(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2hue(const in float3 c) {
+    float4 K = float4(0.0, -0.33333333333333333333, 0.6666666666666666666, -1.0);
+    float4 p = c.g < c.b ? float4(c.bg, K.wz) : float4(c.gb, K.xy);
+    float4 q = c.r < p.x ? float4(p.xyw, c.r) : float4(c.r, p.yzx);
+    float d = q.x - min(q.w, q.y);
+    return abs(q.z + (q.w - q.y) / (6. * d + HUE_EPSILON));
+}
+
+float rgb2hue(const in float4 c) { return rgb2hue(c.rgb); }
+// End include: rgb2hue.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a RGB rainbow pattern back to a single float value
+use: <float> rgb2heat(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2heat(const in float3 c) { return 1.025 - rgb2hue(c) * 1.538461538; }
+float rgb2heat(const in float4 c) { return rgb2heat(c.rgb); }
+// End include: ../color/space/rgb2heat.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample a value encoded on a heatmap
+use: sampleFlow(<SAMPLER_TYPE> tex, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sampleHeatmap(SAMPLER_TYPE tex, float2 st) { return rgb2heat( SAMPLEHEATMAP_SAMPLE_FNC(tex, st) ); }
+float sampleHeatmap(SAMPLER_TYPE tex, float2 st, float _min, float _max) { return  _min + sampleHeatmap(tex, st) * (_max - _min); }
+// End include: sample/heatmap.glsl
+// Included from: sample/quilt.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    convertes QUILT of tiles into something the LookingGlass Volumetric display can render
+use: sampleQuilt(<SAMPLER_TYPE> texture, <float4> calibration, <float3> tile, <float2> st, <float2> resolution)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLEQUILT_FLIPSUBP: null
+    - SAMPLEQUILT_SAMPLER_FNC(POS_UV): Function used to sample into the normal map texture, defaults to sample(tex,POS_UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 mapQuilt(float3 tile, float2 pos, float a) {
+    float2 tile2 = tile.xy - 1.0;
+    float2 dir = float2(-1.0);
+
+    a = fract(a) * tile.y;
+    tile2.y += dir.y * floor(a);
+    a = fract(a) * tile.x;
+    tile2.x += dir.x * floor(a);
+    return (tile2 + pos) / tile.xy;
+}
+
+float3 sampleQuilt(SAMPLER_TYPE tex, float4 calibration, float3 tile, float2 st, float2 resolution) {
+    float pitch = -resolution.x / calibration.x  * calibration.y * sin(atan(abs(calibration.z)));
+    float tilt = resolution.y / (resolution.x * calibration.z);
+    float subp = 1.0 / (3.0 * resolution.x);
+    float subp2 = subp * pitch;
+
+    float a = (-st.x - st.y * tilt) * pitch - calibration.w;
+
+    float3 color = float3(0.0);
+    color.r = SAMPLEQUILT_SAMPLER_FNC(tex, mapQuilt(tile, st, a) ).r;
+    color.g = SAMPLEQUILT_SAMPLER_FNC(tex, mapQuilt(tile, st, a-subp2) ).g;
+    color.b = SAMPLEQUILT_SAMPLER_FNC(tex, mapQuilt(tile, st, a-2.0*subp2) ).b;
+    return color;
+}
+// End include: sample/quilt.glsl
+// Included from: sample/sprite.glsl
+// Included from: ../space/sprite.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a coordinate of a sprite cell
+use: <float2> sprite(<float2> st, <float2> grid, <float> index)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 sprite(float2 st, float2 grid, float index) {
+    index += grid.x;
+    float2 f = 1.0/grid;
+    float2 cell = float2(floor(index), grid.y - floor(index * f.x) );
+    // cell.y = grid.y - cell.y;
+    return fract( (st+cell)*f );
+}
+
+// End include: ../space/sprite.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample a frame on a sprite sheet
+use: <SAMPLESPRITE_TYPE> sampleSprite(<SAMPLER_TYPE >tex, <float2> st, <float2> grid, <float> frame)
+options:
+    - SAMPLER_FNC(TEX, UV)
+    - SAMPLESPRITE_TYPE: float4
+    - SAMPLESPRITE_SAMPLER_FNC(UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+SAMPLESPRITE_TYPE sampleSprite(SAMPLER_TYPE tex, in float2 st, in float2 grid, float frame) {
+    return SAMPLESPRITE_SAMPLER_FNC(tex, sprite(st, grid, frame) );
+}
+
+// End include: sample/sprite.glsl
+// Included from: sample/3DSdf.glsl
+// Already included or not found: 2DCube.glsl
+// Included from: ../space/scale.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: scale a 2D space variable
+use: scale(<float2> st, <float2|float> scale_factor [, <float2> center])
+options:
+    - CENTER_2D
+    - CENTER_3D
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 scale(in float st, in float s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float st, in float s) {
+    return scale(st,  s, float2(0.5));
+}
+
+float2 scale(in float2 st, in float2 s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float2 st, in float s, in float2 center) { return scale(st, float2(s), center); }
+float2 scale(in float2 st, in float2 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float2 scale(in float2 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float3 s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float3 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+// For tiles
+float4 scale(in float4 st, float s) { return float4(scale(st.xy, s), st.zw); }
+float4 scale(in float4 st, float2 s) { return float4(scale(st.xy, s), st.zw); }
+
+// End include: ../space/scale.glsl
+// Included from: ../sdf/boxSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a box
+use: <float> boxSDF( in <float3> pos [, in <float3> borders ] )
+*/
+
+float boxSDF( float3 p ) {
+    float3 d = abs(p);
+    return min(max(d.x,max(d.y,d.z)),0.0) + length(max(d,0.0));
+}
+
+float boxSDF( float3 p, float3 b ) {
+    float3 d = abs(p) - b;
+    return min(max(d.x,max(d.y,d.z)),0.0) + length(max(d,0.0));
+}
+
+// End include: ../sdf/boxSDF.glsl
+// Included from: ../sdf/opIntersection.glsl
+// Already included or not found: ../math/saturate.glsl
+// Included from: ../lighting/material.glsl
+// Included from: material/albedo.glsl
+// Included from: ../../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from gamma to linear color space.
+use: gamma2linear(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gamma2linear(const in float v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float3 gamma2linear(const in float3 v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float4 gamma2linear(const in float4 v) {
+    return float4(gamma2linear(v.rgb), v.a);
+}
+
+// End include: ../../color/space/gamma2linear.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material BaseColor from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialAlbedo()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 materialAlbedo() {
+    float4 albedo = float4(0.5, 0.5, 0.5, 1.0);
+
+
+    return albedo;
+}
+
+// End include: material/albedo.glsl
+// Included from: material/specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material specular property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - MATERIAL_SPECULARMAP
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialSpecular() {
+    float3 spec = float3(0.04);
+    return spec;
+}
+
+// End include: material/specular.glsl
+// Included from: material/emissive.glsl
+// Already included or not found: ../../color/space/gamma2linear.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material emissive property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialEmissive()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialEmissive() {
+    float3 emission = float3(0.0);
+
+    return emission;
+}
+
+// End include: material/emissive.glsl
+// Included from: material/occlusion.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialOcclusion()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialOcclusion() {
+    float occlusion = 1.0;
+
+    return occlusion;
+}
+
+// End include: material/occlusion.glsl
+
+// Included from: material/normal.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialNormal()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialNormal() {
+    float3 normal = float3(0.0, 0.0, 1.0);
+
+    return normal;
+}
+// End include: material/normal.glsl
+
+// Included from: material/metallic.glsl
+// Included from: ../toMetallic.glsl
+// Already included or not found: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert diffuse/specular/glossiness workflow to PBR metallic factor
+use: <float> toMetallic(<float3> diffuse, <float3> specular, <float> maxSpecular)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toMetallic(const in float3 diffuse, const in float3 specular, const in float maxSpecular) {
+    float perceivedDiffuse = sqrt(0.299 * diffuse.r * diffuse.r + 0.587 * diffuse.g * diffuse.g + 0.114 * diffuse.b * diffuse.b);
+    float perceivedSpecular = sqrt(0.299 * specular.r * specular.r + 0.587 * specular.g * specular.g + 0.114 * specular.b * specular.b);
+    if (perceivedSpecular < TOMETALLIC_MIN_REFLECTANCE) {
+        return 0.0;
+    }
+    float a = TOMETALLIC_MIN_REFLECTANCE;
+    float b = perceivedDiffuse * (1.0 - maxSpecular) / (1.0 - TOMETALLIC_MIN_REFLECTANCE) + perceivedSpecular - 2.0 * TOMETALLIC_MIN_REFLECTANCE;
+    float c = TOMETALLIC_MIN_REFLECTANCE - perceivedSpecular;
+    float D = max(b * b - 4.0 * a * c, 0.0);
+    return saturate((-b + sqrt(D)) / (2.0 * a));
+}
+
+float toMetallic(const in float3 diffuse, const in float3 specular) {
+    float maxSpecula = max(max(specular.r, specular.g), specular.b);
+    return toMetallic(diffuse, specular, maxSpecula);
+}
+
+// End include: ../toMetallic.glsl
+// Already included or not found: albedo.glsl
+// Already included or not found: specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material metallic property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+
+float materialMetallic() {
+    float metallic = 0.0;
+
+    float3 diffuse = materialAlbedo().rgb;
+    float3 specular = materialSpecular();
+    metallic = toMetallic(diffuse, specular);
+
+    return metallic;
+}
+
+// End include: material/metallic.glsl
+// Included from: material/roughness.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material roughness property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialRoughness()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialRoughness() {
+    float roughness = 0.05;
+
+    return roughness;
+}
+
+// End include: material/roughness.glsl
+
+// Included from: material/shininess.glsl
+// Included from: ../toShininess.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convertes from PBR roughness/metallic to a shininess factor (typaclly use on diffuse/specular/ambient workflow)
+use: float toShininess(<float> roughness, <float> metallic)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toShininess(const in float roughness, const in float metallic) {
+    float s = .95 - roughness * 0.5;
+    s *= s;
+    s *= s;
+    return s * (80.0 + 160.0 * (1.0-metallic));
+}
+// End include: ../toShininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material shininess property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialShininess()
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialShininess() {
+    float shininess = 15.0;
+
+    return shininess;
+}
+
+// End include: material/shininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Material Structure
+options:
+    - SCENE_BACK_SURFACE
+    - SHADING_MODEL_CLEAR_COAT
+    - MATERIAL_HAS_CLEAR_COAT_NORMAL
+    - SHADING_MODEL_IRIDESCENCE
+    - SHADING_MODEL_SUBSURFACE
+    - SHADING_MODEL_CLOTH
+    - SHADING_MODEL_SPECULAR_GLOSSINESS
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Material {
+    float4    albedo;
+    float3    emissive;
+
+    float3    position;       // world position of the surface
+    float3    normal;         // world normal of the surface
+
+
+    float3    ior;            // Index of Refraction
+
+    float   roughness;
+    float   metallic;
+    float   reflectance;
+    float   ambientOcclusion;   // default 1.0
+
+};
+
+// End include: ../lighting/material.glsl
+
+/*
+contributors:  Inigo Quiles
+description: intersection operation of two SDFs
+use: <float> opIntersection( in <float> d1, in <float> d2 [, <float> smooth_factor] )
+*/
+
+float opIntersection( float d1, float d2 ) { return max(d1,d2); }
+
+Material opIntersection(Material d1, Material d2) {
+    if (d1.sdf > d2.sdf){
+        return d1;
+    } else {
+        return d2;
+    }
+}
+
+float opIntersection( float d1, float d2, float k ) {
+    float h = saturate( 0.5 - 0.5*(d2-d1)/k );
+    return mix( d2, d1, h ) + k*h*(1.0-h);
+}
+
+// End include: ../sdf/opIntersection.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Use a 2D texture as to encode a 3D SDF (Signed Distance Field) function
+use: <vecSAMPLE3DSDF_TYPE4> sample3DSdf(in <SAMPLER_TYPE> lut, in <float3> xyz)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLE_2DCUBE_CELL_SIZE
+    - SAMPLE_2DCUBE_CELLS_PER_SIDE: default 8
+    - SAMPLE_2DCUBE_FNC
+    - SAMPLE3DSDF_TYPE: defaults to float
+    - SAMPLE3DSDF_FNC(TEX, POS): defaults to sample2DCube(TEX, POS).r
+examples:
+    - /shaders/sample_3Dsdf.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+SAMPLE3DSDF_TYPE sample3DSdf(SAMPLER_TYPE tex, float3 pos) {
+    pos += 0.5;
+    pos = scale(pos, 0.5);
+    SAMPLE3DSDF_TYPE sdf = (SAMPLE3DSDF_FNC(tex, pos) * 2.0 - 1.0) * 1.5;
+    return opIntersection( boxSDF(pos - 0.5, float3(0.5)), sdf);
+}
+// End include: sample/3DSdf.glsl
+// Included from: sample/dither.glsl
+// Included from: nearest.glsl
+// Included from: ../space/nearest.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: sampling function to make a texture behave like GL_NEAREST
+use: nearest(float2 st, <float2> res)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 nearest(in float2 v, in float2 res) {
+    float2 offset = 0.5 / (res - 1.0);
+    return NEAREST_FLOOR_FNC(v * res) / res + offset;
+}
+// End include: ../space/nearest.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a nearest sample
+use: <float4> sampleNearest(<SAMPLER_TYPE> tex, <float2> st, <float2> texResolution);
+options:
+    - SAMPLER_FNC(TEX, UV)
+examples:
+    - /shaders/sample_filter_nearest.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleNearest(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    return SAMPLER_FNC( tex, nearest(st, texResolution) );
+}
+// End include: nearest.glsl
+// Included from: ../color/dither.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Set of dither methods
+use: <float4|float3|float> dither(<float4|float3|float> value[, <float> time])
+options:
+    - DITHER_FNC
+    - RESOLUTION: view port resolution
+    - BLUENOISE_TEXTURE_RESOLUTION
+    - BLUENOISE_TEXTURE
+    - DITHER_TIME: followed with an elapsed seconds uniform
+    - DITHER_CHROMATIC
+    - DITHER_PRECISION
+    - SAMPLER_FNC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// Included from: dither/interleavedGradientNoise.glsl
+// Included from: ../../math/decimate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: decimate a value with an specific precision
+use: <float|float2|float3|float4> decimate(<float|float2|float3|float4> value, <float|float2|float3|float4> precision)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float decimate(float v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float2 p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float3 p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float4 p){ return floor(v*p)/p; }
+// End include: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Jimenez 2014, "Next Generation Post-Processing Call of Duty" http://advances.realtimerendering.com/s2014/index.html'
+use: <float4|float3|float> interleavedGradientNoise(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_INTERLEAVEDGRADIENTNOISE_TIME
+    - DITHER_INTERLEAVEDGRADIENTNOISE_COORD
+    - DITHER_INTERLEAVEDGRADIENTNOISE_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherInterleavedGradientNoise(float2 st) {
+    st = floor(st);
+    return fract(52.982919 * fract(dot(float2(0.06711, 0.00584), st))) * 2.0 - 1.0;
+}
+
+float ditherInterleavedGradientNoise(const float value, const float2 st, const int pres) {
+    float ditherPattern = ditherInterleavedGradientNoise(st);
+    return value + ditherPattern / 255.0;
+}
+
+float3 ditherInterleavedGradientNoise(const float3 color, const float2 st, const int pres) {
+    float3 ditherPattern = float3(ditherInterleavedGradientNoise(st));
+
+    // return color + ditherPattern / 255.0;
+
+    float d = float(pres);
+    float h = 0.5 / d;
+    // float3 decimated = decimate(color, d);
+    // float3 diff = (color - decimated) * d;
+    // ditherPattern = step(ditherPattern, diff);
+    return decimate(color - h + ditherPattern / d, d);
+}
+
+// float ditherInterleavedGradientNoise(const float b, const float2 st) { return b + triangleNoise(st) / float(DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION); }
+float3 ditherInterleavedGradientNoise(const float3 color, const float2 xy) {  return ditherInterleavedGradientNoise(color, xy, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION); }
+float4 ditherInterleavedGradientNoise(const float4 color, const float2 xy) {  return float4(ditherInterleavedGradientNoise(color.rgb, xy, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION), color.a); }
+
+float ditherInterleavedGradientNoise(const float val, int pres) { return ditherInterleavedGradientNoise(float3(val),DITHER_INTERLEAVEDGRADIENTNOISE_COORD, pres).r; }
+float3 ditherInterleavedGradientNoise(const float3 color, int pres) { return ditherInterleavedGradientNoise(color, DITHER_INTERLEAVEDGRADIENTNOISE_COORD, pres); }
+float4 ditherInterleavedGradientNoise(const float4 color, int pres) { return float4(ditherInterleavedGradientNoise(color.rgb, DITHER_INTERLEAVEDGRADIENTNOISE_COORD, pres), color.a); }
+
+float ditherInterleavedGradientNoise(const float val) { return ditherInterleavedGradientNoise(float3(val), DITHER_INTERLEAVEDGRADIENTNOISE_COORD, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION).r; }
+float3 ditherInterleavedGradientNoise(const float3 color) { return ditherInterleavedGradientNoise(color, DITHER_INTERLEAVEDGRADIENTNOISE_COORD, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION); }
+float4 ditherInterleavedGradientNoise(const float4 color) { return float4(ditherInterleavedGradientNoise(color.rgb), color.a); }
+
+// End include: dither/interleavedGradientNoise.glsl
+// Included from: dither/vlachos.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Vlachos 2016, "Advanced VR Rendering" http://alex.vlachos.com/graphics/Alex_Vlachos_Advanced_VR_Rendering_GDC2015.pdf'
+use: <float4|float3|float> ditherVlachos(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_VLACHOS_TIME
+    - DITHER_VLACHOS_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherVlachos(float b, float2 st) {
+    HIGHP float noise = dot(float2(171.0, 231.0), st);
+    noise = fract(noise / 71.0);
+    noise = (noise * 2.0) - 1.0;
+    return b + (noise / 255.0);
+}
+
+float3 ditherVlachos(float2 st) {
+    HIGHP float3 noise = float3(dot(float2(171.0, 231.0), st));
+    noise = fract(noise / float3(103.0, 71.0, 97.0));
+    return noise;
+}
+
+float3 ditherVlachos(const in float3 color, const in float2 st, const int pres) {
+    // return color + ditherVlachos(st) / 255.0;
+
+    float d = float(pres);
+    float3 ditherPattern = ditherVlachos(st);
+    return decimate(color + ditherPattern / d, d);
+}
+float3 ditherVlachos(const in float3 color, const in float2 xy) {
+    return ditherVlachos(color, xy, DITHER_VLACHOS_PRECISION);
+}
+
+float4 ditherVlachos(float4 color, float2 st) { return float4(ditherVlachos(color.rgb, st), color.a);}
+
+float ditherVlachos(float val) { return ditherVlachos(val, DITHER_VLACHOS_COORD);}
+float3 ditherVlachos(float3 color) { return ditherVlachos(color, DITHER_VLACHOS_COORD);}
+float4 ditherVlachos(float4 color) { return float4(ditherVlachos(color.rgb), color.a);}
+
+// End include: dither/vlachos.glsl
+// Included from: dither/triangleNoise.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: "2016, Banding in Games: A Noisy Rant"
+use:
+    - <float4|float3|float> ditherTriangleNoise(<float4|float3|float> value, <float2> st, <float> time)
+    - <float4|float3|float> ditherTriangleNoise(<float4|float3|float> value, <float> time)
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float triangleNoise(HIGHP in float2 st) {
+    st = floor(st);
+    st  = fract(st * float2(5.3987, 5.4421));
+    st += dot(st.yx, st.xy + float2(21.5351, 14.3137));
+
+    HIGHP float xy = st.x * st.y;
+    return (fract(xy * 95.4307) + fract(xy * 75.04961) - 1.0);
+}
+
+float3 ditherTriangleNoise(const in float3 color, const HIGHP in float2 st, const int pres) {
+
+    float3 ditherPattern = float3(triangleNoise(st));
+
+    // return color + ditherPattern / 255.0;
+    float d = float(pres);
+    float h = 0.5/d;
+    return decimate(color - h + ditherPattern / d, d);
+}
+
+float ditherTriangleNoise(const in float b, const HIGHP in float2 st) { return b + triangleNoise(st) / float(DITHER_TRIANGLENOISE_PRECISION); }
+float3 ditherTriangleNoise(const in float3 color, const in float2 xy) {  return ditherTriangleNoise(color, xy, DITHER_TRIANGLENOISE_PRECISION); }
+float4 ditherTriangleNoise(const in float4 color, const in float2 xy) {  return float4(ditherTriangleNoise(color.rgb, xy, DITHER_TRIANGLENOISE_PRECISION), color.a); }
+
+float ditherTriangleNoise(const in float val, int pres) { return ditherTriangleNoise(float3(val),DITHER_TRIANGLENOISE_COORD, pres).r; }
+float3 ditherTriangleNoise(const in float3 color, int pres) { return ditherTriangleNoise(color, DITHER_TRIANGLENOISE_COORD, pres); }
+float4 ditherTriangleNoise(const in float4 color, int pres) { return float4(ditherTriangleNoise(color.rgb, DITHER_TRIANGLENOISE_COORD, pres), color.a); }
+
+float ditherTriangleNoise(const in float val) { return ditherTriangleNoise(float3(val), DITHER_TRIANGLENOISE_COORD, DITHER_TRIANGLENOISE_PRECISION).r; }
+float3 ditherTriangleNoise(const in float3 color) { return ditherTriangleNoise(color, DITHER_TRIANGLENOISE_COORD, DITHER_TRIANGLENOISE_PRECISION); }
+float4 ditherTriangleNoise(const in float4 color) { return float4(ditherTriangleNoise(color.rgb), color.a); }
+// End include: dither/triangleNoise.glsl
+// Included from: dither/blueNoise.glsl
+// Already included or not found: ../../sampler.glsl
+// Already included or not found: ../../math/decimate.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: blue noise dithering
+use:
+    - <float4|float3|float> ditherBlueNoise(<float4|float3|float> value, <float2> st, <float> time)
+    - <float4|float3|float> ditherBlueNoise(<float4|float3|float> value, <float> time)
+options:
+    - SAMPLER_FNC
+    - BLUENOISE_TEXTURE
+    - BLUENOISE_TEXTURE_RESOLUTION
+    - DITHER_BLUENOISE_CHROMATIC
+    - DITHER_BLUENOISE_TIME
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherBlueNoise(float2 p) {
+    const float SEED1 = 1.705;
+    const float size = 5.5;
+    p = floor(p);
+    float2 p1 = p;
+    p += 10.0;
+    p = floor(p/size)*size;
+    p = fract(p * 0.1) + 1.0 + p * float2(0.0002, 0.0003);
+    float a = fract(1.0 / (0.000001 * p.x * p.y + 0.00001));
+    a = fract(1.0 / (0.000001234 * a + 0.00001));
+    float b = fract(1.0 / (0.000002 * (p.x * p.y + p.x) + 0.00001));
+    b = fract(1.0 / (0.0000235*b + 0.00001));
+    float2 r = float2(a, b) - 0.5;
+    p1 += r * 8.12235325;
+    return fract(p1.x * SEED1 + p1.y/(SEED1+0.15555));
+}
+
+float3 ditherBlueNoise(const in float3 color, const in float2 xy, const int pres) {
+    float d = float(pres);
+    float3 decimated = decimate(color, d);
+    float3 diff = (color - decimated) * d;
+    return saturate(decimate(color + step(float3(ditherBlueNoise(xy)), diff) / d, d));
+}
+
+float ditherBlueNoise(const in float val, const in float2 xy, const int pres) { return ditherBlueNoise(float3(val), xy, pres).r; }
+float4 ditherBlueNoise(const in float4 color, const in float2 xy, const int pres) { return float4(ditherBlueNoise(color.rgb, xy, pres), color.a); }
+
+float ditherBlueNoise(const in float val, const in float2 xy) { return ditherBlueNoise(float3(val), xy, DITHER_BLUENOISE_PRECISION).r; }
+float3 ditherBlueNoise(const in float3 color, const in float2 xy) { return ditherBlueNoise(color, xy, DITHER_BLUENOISE_PRECISION); }
+float4 ditherBlueNoise(const in float4 color, const in float2 xy) {  return float4(ditherBlueNoise(color.rgb, xy, DITHER_BLUENOISE_PRECISION), color.a); }
+
+float ditherBlueNoise(float val) { return ditherBlueNoise(val, DITHER_BLUENOISE_COORD, DITHER_BLUENOISE_PRECISION); }
+float3 ditherBlueNoise(float3 color) { return ditherBlueNoise(color, DITHER_BLUENOISE_COORD, DITHER_BLUENOISE_PRECISION); }
+float4 ditherBlueNoise(float4 color) { return ditherBlueNoise(color, DITHER_BLUENOISE_COORD, DITHER_BLUENOISE_PRECISION); }
+
+// End include: dither/blueNoise.glsl
+// Included from: dither/shift.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Vlachos 2016, "Advanced VR Rendering" http://alex.vlachos.com/graphics/Alex_Vlachos_Advanced_VR_Rendering_GDC2015.pdfs'
+use: <float4|float3|float> ditherShift(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_SHIFT_TIME
+    - DITHER_SHIFT_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherShift(const in float b, const in float2 st, const int pres) {
+    //Bit-depth of display. Normally 8 but some LCD monitors are 7 or even 6-bit.
+    float dither_bit = 8.0;
+
+    //Calculate grid position
+    float grid_position = fract( dot( st - float2(0.5,0.5) , float2(1.0/16.0,10.0/36.0) + 0.25 ) );
+
+    //Calculate how big the shift should be
+    float dither_shift = (0.25) * (1.0 / (pow(2.0,dither_bit) - 1.0));
+
+    //modify shift according to grid position.
+    dither_shift = mix(2.0 * dither_shift, -2.0 * dither_shift, grid_position); //shift according to grid position.
+
+    //shift the color by dither_shift
+    return b + 0.5/255.0 + dither_shift;
+}
+
+float3 ditherShift(const in float3 color, const in float2 st, const int pres) {
+    //Bit-depth of display. Normally 8 but some LCD monitors are 7 or even 6-bit.
+    float dither_bit = 8.0;
+
+    // Calculate grid position
+    float grid_position = fract( dot( st - float2(0.5,0.5) , float2(1.0/16.0,10.0/36.0) + 0.25 ) );
+
+    //Calculate how big the shift should be
+    float dither_shift = (0.25) * (1.0 / (pow(2.0,dither_bit) - 1.0));
+
+    //Shift the individual colors differently, thus making it even harder to see the dithering pattern
+    float3 ditherPattern = float3(dither_shift);
+
+    //modify shift according to grid position.
+    ditherPattern = mix(2.0 * ditherPattern, -2.0 * ditherPattern, grid_position); //shift according to grid position.
+
+    //shift the color by dither_shift
+
+    float d = float(pres);
+    float h = 0.5/d;
+    return decimate(color + h + ditherPattern, d);
+}
+
+float ditherShift(const in float value, const in float2 xy) {  return ditherShift(value, xy, DITHER_SHIFT_PRECISION); }
+float3 ditherShift(const in float3 color, const in float2 xy) {  return ditherShift(color, xy, DITHER_SHIFT_PRECISION); }
+float4 ditherShift(const in float4 color, const in float2 xy) {  return float4(ditherShift(color.rgb, xy, DITHER_SHIFT_PRECISION), color.a); }
+
+float ditherShift(const in float val, int pres) { return ditherShift(float3(val),DITHER_SHIFT_COORD, pres).r; }
+float3 ditherShift(const in float3 color, int pres) { return ditherShift(color, DITHER_SHIFT_COORD, pres); }
+float4 ditherShift(const in float4 color, int pres) { return float4(ditherShift(color.rgb, DITHER_SHIFT_COORD, pres), color.a); }
+
+float ditherShift(const in float val) { return ditherShift(float3(val), DITHER_SHIFT_COORD, DITHER_SHIFT_PRECISION).r; }
+float3 ditherShift(const in float3 color) { return ditherShift(color, DITHER_SHIFT_COORD, DITHER_SHIFT_PRECISION); }
+float4 ditherShift(const in float4 color) { return float4(ditherShift(color.rgb), color.a); }
+
+// End include: dither/shift.glsl
+// Included from: dither/bayer.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Dither using a 8x8 Bayer matrix
+use:
+    - <float4|float3|float> ditherBayer(<float4|float3|float> value, <float2> st, <float> time)
+    - <float4|float3|float> ditherBayer(<float4|float3|float> value, <float2> st)
+    - <float> ditherBayer(<float2> xy)
+options:
+    - DITHER_BAKER_COORD
+examples:
+    - /shaders/color_dither_bayer.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherBayer(const in float2 xy) {
+    float kern[64];
+    kern[ 0] = 0.000; kern[ 1] = 0.500; kern[ 2] = 0.124; kern[ 3] = 0.624; kern[ 4] = 0.028; kern[ 5] = 0.532; kern[ 6] = 0.156; kern[ 7] = 0.656;
+    kern[ 8] = 0.752; kern[ 9] = 0.248; kern[10] = 0.876; kern[11] = 0.376; kern[12] = 0.784; kern[13] = 0.280; kern[14] = 0.908; kern[15] = 0.404;
+    kern[16] = 0.188; kern[17] = 0.688; kern[18] = 0.060; kern[19] = 0.564; kern[20] = 0.216; kern[21] = 0.720; kern[22] = 0.092; kern[23] = 0.596;
+    kern[24] = 0.940; kern[25] = 0.436; kern[26] = 0.812; kern[27] = 0.312; kern[28] = 0.972; kern[29] = 0.468; kern[30] = 0.844; kern[31] = 0.344;
+    kern[32] = 0.044; kern[33] = 0.548; kern[34] = 0.172; kern[35] = 0.672; kern[36] = 0.012; kern[37] = 0.516; kern[38] = 0.140; kern[39] = 0.640;
+    kern[40] = 0.800; kern[41] = 0.296; kern[42] = 0.924; kern[43] = 0.420; kern[44] = 0.768; kern[45] = 0.264; kern[46] = 0.892; kern[47] = 0.392;
+    kern[48] = 0.232; kern[49] = 0.736; kern[50] = 0.108; kern[51] = 0.608; kern[52] = 0.200; kern[53] = 0.704; kern[54] = 0.076; kern[55] = 0.580;
+    kern[56] = 0.988; kern[57] = 0.484; kern[58] = 0.860; kern[59] = 0.360; kern[60] = 0.956; kern[61] = 0.452; kern[62] = 0.828; kern[63] = 0.328;
+    int index = int(mod(xy.x, 8.0)) + (int(mod(xy.y, 8.0)) * 8);
+    return kern[index];
+}
+
+float3 ditherBayer(float3 color, const in float2 xy, const int pres) {
+    float d = float(pres);
+    float3 decimated = decimate(color, d);
+    float3 diff = (color - decimated) * d;
+    float3 ditherPattern = float3(ditherBayer(xy));
+    return decimate(color + (step(ditherPattern, diff) / d), d);
+}
+
+float ditherBayer(const in float val, const in float2 xy) { return ditherBayer(float3(val), xy, DITHER_BAYER_PRECISION).r; }
+float3 ditherBayer(const in float3 color, const in float2 xy) {  return ditherBayer(color, xy, DITHER_BAYER_PRECISION); }
+float4 ditherBayer(const in float4 color, const in float2 xy) {  return float4(ditherBayer(color.rgb, xy, DITHER_BAYER_PRECISION), color.a); }
+
+float ditherBayer(const in float val, int pres) { return ditherBayer(float3(val),DITHER_BAKER_COORD, pres).r; }
+float3 ditherBayer(const in float3 color, int pres) { return ditherBayer(color, DITHER_BAKER_COORD, pres); }
+float4 ditherBayer(const in float4 color, int pres) { return float4(ditherBayer(color.rgb, DITHER_BAKER_COORD, pres), color.a); }
+
+float ditherBayer(const in float val) { return ditherBayer(float3(val), DITHER_BAKER_COORD, DITHER_BAYER_PRECISION).r; }
+float3 ditherBayer(const in float3 color) { return ditherBayer(color, DITHER_BAKER_COORD, DITHER_BAYER_PRECISION); }
+float4 ditherBayer(const in float4 color) { return float4(ditherBayer(color.rgb), color.a); }
+// End include: dither/bayer.glsl
+
+float dither(float v) { return DITHER_FNC(v); }
+float3 dither(float3 v) { return DITHER_FNC(v); }
+float4 dither(float4 v) { return DITHER_FNC(v); }
+
+// End include: ../color/dither.glsl
+
+// Already included or not found: ../color/space/gamma2linear.glsl
+// Included from: ../color/space/linear2gamma.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from linear to gamma color space.
+use: linear2gamma(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 linear2gamma(const in float3 v) {
+    // assume gamma 2.0
+    return sqrt(v);
+}
+
+float4 linear2gamma(const in float4 v) {
+    return float4(linear2gamma(v.rgb), v.a);
+}
+
+float linear2gamma(const in float v) {
+    // assume gamma 2.0
+    return sqrt(v);
+}
+
+// End include: ../color/space/linear2gamma.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample a texture and dither using a 8x8 Bayer matrix
+use: <float3> ditherBayer(<SAMPLER_TYPE> tex, <float2> st, <float2> resolution)
+options:
+    - DITHERBAKER_LUT(COLOR): function that returns a float3 with the color to use for the dithering
+examples:
+    - /shaders/color_dither_bayer.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleDither(SAMPLER_TYPE tex, const in float2 st, const in float2 resolution) {
+    float4 color = sampleNearest(tex, st, resolution);
+    gamma2linear(color);
+    color = SAMPLEDITHER_FNC(color, st * resolution);
+    linear2gamma(color);
+    return color;
+}
+// End include: sample/dither.glsl
+// Included from: sample/hue.glsl
+// Already included or not found: ../sampler.glsl
+// Already included or not found: ../color/space/rgb2hue.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: samples a hue rainbox pattern color encoded texture and returns a float
+use: <fluat> sampleHue(<SAMPLER_TYPE> tex, <float2> st);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sampleHue(SAMPLER_TYPE tex, float2 st) {
+    return rgb2hue( SAMPLER_FNC( tex, st ) );
+}
+// End include: sample/hue.glsl
+// Included from: sample/repeat.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a repeat wrapping texture
+use: <float4> sampleRepeat(<SAMPLER_TYPE> tex, <float2> st);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleRepeat(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, fract(st) );
+}
+// End include: sample/repeat.glsl
+// Included from: sample/triplanar.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: triplanar mapping
+use: <float4> sample2DCube(in <SAMPLER_TYPE> lut, in <float3> xyz)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLETRIPLANAR_TYPE: optional depending the target version of GLSL (float4 or float3)
+    - SAMPLETRIPLANAR_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+SAMPLETRIPLANAR_TYPE sampleTriplanar(SAMPLER_TYPE tex, in float3 d) {
+    SAMPLETRIPLANAR_TYPE colx = SAMPLETRIPLANAR_FNC(tex, d.yz);
+    SAMPLETRIPLANAR_TYPE coly = SAMPLETRIPLANAR_FNC(tex, d.zx);
+    SAMPLETRIPLANAR_TYPE colz = SAMPLETRIPLANAR_FNC(tex, d.xy);
+
+    float3 n = d*d;
+    return (colx*n.x + coly*n.y + colz*n.z)/(n.x+n.y+n.z);
+}
+
+// iq's cubemap function
+SAMPLETRIPLANAR_TYPE sampleTriplanar(SAMPLER_TYPE tex, in float3 d, in float s) {
+    SAMPLETRIPLANAR_TYPE colx = SAMPLETRIPLANAR_FNC(tex, 0.5 + s*d.yz/d.x);
+    SAMPLETRIPLANAR_TYPE coly = SAMPLETRIPLANAR_FNC(tex, 0.5 + s*d.zx/d.y);
+    SAMPLETRIPLANAR_TYPE colz = SAMPLETRIPLANAR_FNC(tex, 0.5 + s*d.xy/d.z);
+
+    float3 n = d*d;
+    return (colx*n.x + coly*n.y + colz*n.z)/(n.x+n.y+n.z);
+}
+// End include: sample/triplanar.glsl
+// Included from: sample/bicubic.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: bicubic filter sampling
+use: <float4> sampleBicubic(<SAMPLER_TYPE> tex, <float2> st, <float2> texResolution);
+options:
+    - SAMPLER_FNC(TEX, UV)
+examples:
+    - /shaders/sample_filter_bicubic.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleBicubic(float v) {
+    float4 n = float4(1.0, 2.0, 3.0, 4.0) - v;
+    float4 s = n * n * n;
+    float4 o;
+    o.x = s.x;
+    o.y = s.y - 4.0 * s.x;
+    o.z = s.z - 4.0 * s.y + 6.0 * s.x;
+    o.w = 6.0 - o.x - o.y - o.z;
+    return o;
+}
+
+float4 sampleBicubic(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    float2 pixel = 1.0 / texResolution;
+    st = st * texResolution - 0.5;
+
+    float2 fxy = fract(st);
+    st -= fxy;
+
+    float4 xcubic = sampleBicubic(fxy.x);
+    float4 ycubic = sampleBicubic(fxy.y);
+
+    float4 c = st.xxyy + float2 (-0.5, 1.5).xyxy;
+
+    float4 s = float4(xcubic.xz + xcubic.yw, ycubic.xz + ycubic.yw);
+    float4 offset = c + float4 (xcubic.yw, ycubic.yw) / s;
+
+    offset *= pixel.xxyy;
+
+    float4 sample0 = SAMPLER_FNC(tex, offset.xz);
+    float4 sample1 = SAMPLER_FNC(tex, offset.yz);
+    float4 sample2 = SAMPLER_FNC(tex, offset.xw);
+    float4 sample3 = SAMPLER_FNC(tex, offset.yw);
+
+    float sx = s.x / (s.x + s.y);
+    float sy = s.z / (s.z + s.w);
+
+    return mix( mix(sample3, sample2, sx),
+                mix(sample1, sample0, sx),
+                sy);
+}
+
+// End include: sample/bicubic.glsl
+// Included from: sample/dof.glsl
+// Included from: ../color/palette/heatmap.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Heatmap palette
+use: <float3> heatmap(<float> value)
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/color/palette/heatmap.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 heatmap(float v) {
+    float3 r = v * 2.1 - float3(1.8, 1.14, 0.3);
+    return 1.0 - r * r;
+}
+// End include: ../color/palette/heatmap.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Dennis Gustafsson
+description:  http://blog.tuxedolabs.com/2018/05/04/bokeh-depth-of-field-in-single-pass.html
+use: sampleDoF(<SAMPLER_TYPE> texture, <SAMPLER_TYPE> depth, <float2> st, <float> focusPoint, <float> focusScale)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLEDOF_TYPE:
+    - SAMPLEDOF_BLUR_SIZE:
+    - SAMPLEDOF_RAD_SCALE:
+    - SAMPLEDOF_DEPTH_SAMPLE_FNC(TEX, UV):
+    - SAMPLEDOF_COLOR_SAMPLE_FNC(TEX, UV):
+    - SAMPLEDOF_DEBUG
+    - RESOLUTION
+*/
+
+// Smaller = nicer blur, larger = faster
+
+float getBlurSize(float depth,float focusPoint,float focusScale){
+    float coc = clamp((1./focusPoint-1./depth)*focusScale,-1.,1.);
+    return abs(coc) * SAMPLEDOF_BLUR_SIZE;
+}
+
+SAMPLEDOF_TYPE sampleDoF(SAMPLER_TYPE tex, SAMPLER_TYPE texDepth, float2 st, float focusPoint, float focusScale) {
+    float pct = 0.0;
+    float ang = 0.0;
+
+    float centerDepth = SAMPLEDOF_DEPTH_SAMPLE_FNC(texDepth, st);
+    float centerSize = getBlurSize(centerDepth, focusPoint, focusScale);
+    float2 pixelSize = 1./RESOLUTION.xy;
+    SAMPLEDOF_TYPE color = SAMPLEDOF_COLOR_SAMPLE_FNC(tex, st);
+
+    float tot = 1.0;
+    float radius = SAMPLEDOF_RAD_SCALE;
+    for (ang = 0.0; radius < SAMPLEDOF_BLUR_SIZE; ang += GOLDEN_ANGLE) {
+        float2 tc = st + float2(cos(ang), sin(ang)) * pixelSize * radius;
+        float sampleDepth = SAMPLEDOF_DEPTH_SAMPLE_FNC(texDepth, tc);
+        float sampleSize = getBlurSize(sampleDepth, focusPoint, focusScale);
+        if (sampleDepth > centerDepth)
+            sampleSize = clamp(sampleSize, 0.0, centerSize*2.0);
+        pct = smoothstep(radius-0.5, radius+0.5, sampleSize);
+        SAMPLEDOF_TYPE sampleColor = SAMPLEDOF_COLOR_SAMPLE_FNC(tex, tc);
+        color += mix(color/tot, sampleColor, pct);
+        tot += 1.0;
+        radius += SAMPLEDOF_RAD_SCALE/radius;
+    }
+    return color /= tot;
+}
+
+// End include: sample/dof.glsl
+// Included from: sample/mirror.glsl
+// Already included or not found: ../sampler.glsl
+// Included from: ../math/mirror.glsl
+/*
+contributors: Ian Heisters
+description: Transforms the input signal into a triangle wave. For instance, if x goes between 0 and 2, the returned value will go from 0 to 1, and then 1 to 0 in a triangle shape.
+use: <float|float2> mirror(<float|float2> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float mirror(in float x) {
+    float f = fract(x);
+    float m = floor(mod(x, 2.));
+    float fm = f * m;
+    return f + m - fm * 2.;
+}
+
+float2 mirror(in float2 v) {
+    float2 f = fract(v);
+    float2 m = floor(mod(v, 2.));
+    float2 fm = f * m;
+    return f + m - fm * 2.;
+}
+
+// End include: ../math/mirror.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a mirror wrapping texture
+use: <float4> sampleMirror(<SAMPLER_TYPE> tex, <float2> st);
+options:
+    - SAMPLER_FNC(TEX, UV)
+examples:
+    - /shaders/sample_wrap_mirror.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleMirror(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, mirror(st) );
+}
+// End include: sample/mirror.glsl
+// Included from: sample/shadow.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sampler shadowMap
+use:
+    - sampleShadow(<SAMPLER_TYPE> shadowMap, <float4|float3> _coord)
+    - sampleShadow(<SAMPLER_TYPE> shadowMap, <float2> _coord , float compare)
+    - sampleShadow(<SAMPLER_TYPE> shadowMap, <float2> _shadowMapSize, <float2> _coord , float compare)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sampleShadow(in SAMPLER_TYPE shadowMap, in float4 _coord) {
+    float3 shadowCoord = _coord.xyz / _coord.w;
+    return SAMPLERSHADOW_FNC(shadowMap, shadowCoord.xy);
+}
+
+float sampleShadow(in SAMPLER_TYPE shadowMap, in float3 _coord) {
+    return sampleShadow(shadowMap, float4(_coord, 1.0));
+}
+
+float sampleShadow(in SAMPLER_TYPE shadowMap, in float2 uv, in float compare) {
+    return step(compare, SAMPLERSHADOW_FNC(shadowMap, uv) );
+}
+
+float sampleShadow(in SAMPLER_TYPE shadowMap, in float2 size, in float2 uv, in float compare) {
+    return sampleShadow(shadowMap, uv, compare);
+}
+
+// End include: sample/shadow.glsl
+// Included from: sample/untile.glsl
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+// Included from: ../math/sum.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Sum elements of a vector
+use: <float> sum(<float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sum( float v ) { return v; }
+float sum( float2 v ) { return v.x+v.y; }
+float sum( float3 v ) { return v.x+v.y+v.z; }
+float sum( float4 v ) { return v.x+v.y+v.z+v.w; }
+
+// End include: ../math/sum.glsl
+// Included from: ../generative/random.glsl
+/*
+contributors: ["Patricio Gonzalez Vivo", "David Hoskins", "Inigo Quilez"]
+description: Pass a value and get some random normalize value between 0 and 1
+use: float random[2|3](<float|float2|float3> value)
+options:
+    - RANDOM_HIGHER_RANGE: for working with a range over 0 and 1
+    - RANDOM_SINLESS: Use sin-less random, which tolerates bigger values before producing pattern. From https://www.shadertoy.com/view/4djSRW
+    - RANDOM_SCALE: by default this scale if for number with a big range. For producing good random between 0 and 1 use bigger range
+examples:
+    - /shaders/generative_random.frag
+license:
+    - MIT License (MIT) Copyright 2014, David Hoskins
+*/
+
+float random(in float x) {
+    return fract(sin(x) * 43758.5453);
+}
+
+float random(in float2 st) {
+    return fract(sin(dot(st.xy, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float random(in float3 pos) {
+    return fract(sin(dot(pos.xyz, float3(70.9898, 78.233, 32.4355))) * 43758.5453123);
+}
+
+float random(in float4 pos) {
+    float dot_product = dot(pos, float4(12.9898,78.233,45.164,94.673));
+    return fract(sin(dot_product) * 43758.5453);
+}
+
+float2 random2(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float2 p) {
+    float3 p3 = fract(p.xyx * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float3 p3) {
+    p3 = fract(p3 * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float3 random3(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yxz + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float3 p) {
+    p = fract(p * RANDOM_SCALE.xyz);
+    p += dot(p, p.yxz + 19.19);
+    return fract((p.xxy + p.yzz) * p.zyx);
+}
+
+float4 random4(float p) {
+    float4 p4 = fract(p * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float2 p) {
+    float4 p4 = fract(p.xyxy * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float3 p) {
+    float4 p4 = fract(p.xyzx * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float4 p4) {
+    p4 = fract(p4  * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+// End include: ../generative/random.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Inigo Quiles
+description: |
+    Avoiding texture repetition by using Voronoise: a small texture can be used to generate infinite variety instead of tiled repetition. More info:  https://iquilezles.org/articles/texturerepetition/
+use: sampleUNTILE(<SAMPLER_TYPE> texture, <float2> st, <float> noTiling)
+options:
+    - SAMPLER_FNC(TEX, UV)
+    - SAMPLEUNTILE_TYPE
+    - SAMPLEUNTILE_SAMPLER_FNC(UV)
+examples:
+    - /shaders/sample_wrap_untile.frag
+*/
+
+SAMPLEUNTILE_TYPE sampleUntile(SAMPLER_TYPE tex, in float2 st) {
+
+
+    // More expensive because it samples x9
+    //
+    float2 p = floor( st );
+    float2 f = fract( st );
+
+    SAMPLEUNTILE_TYPE va = SAMPLEUNTILE_TYPE(0.0);
+    float w1 = 0.0;
+    float w2 = 0.0;
+    for( float y = -1.0; y <= 1.0; y++ )
+    for( float x = -1.0; x <= 1.0; x++ ) {
+        float2 g = float2(x, y);
+        float4 o = SAMPLEUNTILE_RANDOM_FNC( p + g );
+        float2 r = g - f + o.xy;
+        float d = dot(r,r);
+        float w = exp(-5.0*d );
+        SAMPLEUNTILE_TYPE c = SAMPLEUNTILE_SAMPLER_FNC(tex, st + o.zw);
+        va += w*c;
+        w1 += w;
+        w2 += w*w;
+    }
+
+    // normal averaging --> lowers contrasts
+    // return va/w1;
+
+    // contrast preserving average
+    float mean = 0.3;
+    SAMPLEUNTILE_TYPE res = mean + (va-w1*mean)/sqrt(w2);
+    return res;
+}
+
+// End include: sample/untile.glsl
+// Included from: sample/bracketing.glsl
+// Included from: ../space/rotate.glsl
+// Included from: ../math/rotate2d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 2x2 rotation matrix
+use: <float2x2> rotate2d(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2x2 rotate2d(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float2x2(c, -s, s, c);
+}
+
+// End include: ../math/rotate2d.glsl
+// Included from: ../math/rotate4d.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 4x4 rotation matrix
+use: <float4x4> rotate4d(<float3> axis, <float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4x4 rotate4d(in float3 a, const in float r) {
+    a = normalize(a);
+    float s = sin(r);
+    float c = cos(r);
+    float oc = 1.0 - c;
+    float4 col1 = float4(oc * a.x * a.x + c, oc * a.x * a.y + a.z * s, oc * a.z * a.x - a.y * s, 0.0);
+    float4 col2 = float4(oc * a.x * a.y - a.z * s, oc * a.y * a.y + c, oc * a.y * a.z + a.x * s, 0.0);
+    float4 col3 = float4(oc * a.z * a.x + a.y * s, oc * a.y * a.z - a.x * s, oc * a.z * a.z + c, 0.0);
+    float4 col4 = float4(0.0, 0.0, 0.0, 1.0);
+    return float4x4(col1, col2, col3, col4);
+}
+
+// End include: ../math/rotate4d.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: rotate a 2D space by a radian r
+use: rotate(<float3|float2> v, float r [, float2 c])
+options:
+    - CENTER_2D
+    - CENTER_3D
+    - CENTER_4D
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 rotate(in float2 v, in float r, in float2 c) {
+    return rotate2d(r) * (v - c) + c;
+}
+
+float2 rotate(in float2 v, in float r) {
+    return rotate(v, r, float2(.5));
+}
+
+float2 rotate(float2 v, float2 x_axis) {
+    float2 rta = float2( dot(v, float2(-x_axis.y, x_axis.x)), dot(v, x_axis) );
+    return rta;
+}
+
+float3 rotate(in float3 v, in float r, in float3 axis, in float3 c) {
+    return (rotate4d(axis, r) * float4(v - c, 1.)).xyz + c;
+}
+
+float3 rotate(in float3 v, in float r, in float3 axis) {
+    return rotate(v, r, axis, float3(0.));
+}
+
+float4 rotate(in float4 v, in float r, in float3 axis, in float4 c) {
+    return rotate4d(axis, r) * (v - c) + c;
+}
+
+float4 rotate(in float4 v, in float r, in float3 axis) {
+    return rotate(v, r, axis, float4(0.));
+}
+
+// End include: ../space/rotate.glsl
+// Included from: ../space/bracketing.glsl
+// Already included or not found: ../math/const.glsl
+
+/*
+contributors: Huw Bowles ( @hdb1 )
+description: Bracketing technique maps a texture to a plane using any arbitrary 2D vector field to give orientation. From https://www.shadertoy.com/view/NddcDr
+use: sampleBracketing(<SAMPLER_TYPE> texture, <float2> st, <float2> direction [, <float> scale] )
+options:
+    - BRACKETING_ANGLE_DELTA
+license: MIT license (MIT) Copyright Huw Bowles May 2022
+*/
+
+// Parameter for bracketing - bracket size in radians. Large values create noticeable linear structure,
+// small values prone to simply replicating the issues with the brute force approach. In my use cases it
+// was quick and easy to find a sweet spot.
+
+// Vector field direction is used to drive UV coordinate frame, but instead
+// of directly taking the vector directly, take two samples of the texture
+// using coordinate frames at snapped angles, and then blend them based on
+// the angle of the original vector.
+void bracketing(float2 dir, out float2 vAxis0, out float2 vAxis1, out float blendAlpha) {
+    // Heading angle of the original vector field direction
+    float angle = atan(dir.y, dir.x) + TWO_PI;
+
+    float AngleDelta = BRACKETING_ANGLE_DELTA;
+
+    // Snap to a first canonical direction by subtracting fractional angle
+    float fractional = mod(angle, AngleDelta);
+    float angle0 = angle - fractional;
+
+    // Compute one V axis of UV frame. Given angle0 is snapped, this could come from LUT, but would
+    // need testing on target platform to verify that a LUT is faster.
+    vAxis0 = float2(cos(angle0), sin(angle0));
+
+    // Compute the next V axis by rotating by the snap angle size
+    float2x2 RotateByAngleDelta = float2x2( cos(AngleDelta), sin(AngleDelta),
+                                    -sin(AngleDelta), cos(AngleDelta));
+
+    vAxis1 = RotateByAngleDelta * vAxis0;
+
+    // Blend to get final result, based on how close the vector was to the first snapped angle
+    blendAlpha = fractional / AngleDelta;
+}
+
+// End include: ../space/bracketing.glsl
+
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Huw Bowles
+description: |
+    'Bracketing' technique maps a texture to a plane using any arbitrary 2D vector field to give orientatio. From https://www.shadertoy.com/view/NddcDr
+use: sampleBracketing(<SAMPLER_TYPE> texture, <float2> st, <float2> direction [, <float> scale] )
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLEBRACKETING_TYPE:
+    - SAMPLEBRACKETING_SAMPLER_FNC(UV):
+    - SAMPLEBRACKETING_REPLACE_DIVERGENCE:
+examples:
+    - /shaders/sample_bracketing.frag
+license: MIT license (MIT) Copyright Huw Bowles May 2022
+*/
+
+SAMPLEBRACKETING_TYPE sampleBracketing(SAMPLER_TYPE tex, float2 st, float2 dir, float scale) {
+    float2 vAxis0 = float2(0.0);
+    float2 vAxis1 = float2(0.0);
+    float blendAlpha = 0.0;
+
+    bracketing(dir, vAxis0, vAxis1, blendAlpha);
+
+    // Compute the function for the two canonical directions
+    float2 uv0 = scale * rotate(st, vAxis0);
+    float2 uv1 = scale * rotate(st, vAxis1);
+
+    // Now sample function/texture
+    SAMPLEBRACKETING_TYPE sample0 = SAMPLEBRACKETING_SAMPLER_FNC(tex, uv0);
+    SAMPLEBRACKETING_TYPE sample1 = SAMPLEBRACKETING_SAMPLER_FNC(tex, uv1);
+
+    // Blend to get final result, based on how close the vector was to the first snapped angle
+    SAMPLEBRACKETING_TYPE result = mix( sample0, sample1, blendAlpha);
+
+
+    return result;
+}
+
+SAMPLEBRACKETING_TYPE sampleBracketing(SAMPLER_TYPE tex, float2 st, float2 dir) { return sampleBracketing(tex, st, dir, 1.0); }
+// End include: sample/bracketing.glsl
+// Included from: sample/equirect.glsl
+// Included from: ../space/xyz2equirect.glsl
+// Already included or not found: ../math/const.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 3D vector to equirect 2D projection
+use: <float2> xyz2equirect(<float2> d)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 xyz2equirect(float3 d) {
+    return float2(atan(d.z, d.x) + PI, acos(-d.y)) / float2(2.0 * PI, PI);
+}
+// End include: ../space/xyz2equirect.glsl
+// Already included or not found: ../generative/random.glsl
+// Included from: ../generative/srandom.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Signed Random
+use: srandomX(<float2|float3> x)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float srandom(in float x) {
+  return -1. + 2. * fract(sin(x) * 43758.5453);
+}
+
+float srandom(in float2 st) {
+  return -1. + 2. * fract(sin(dot(st.xy, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float srandom(in float3 pos) {
+  return -1. + 2. * fract(sin(dot(pos.xyz, float3(70.9898, 78.233, 32.4355))) * 43758.5453123);
+}
+
+float srandom(in float4 pos) {
+    float dot_product = dot(pos, float4(12.9898,78.233,45.164,94.673));
+    return -1. + 2. * fract(sin(dot_product) * 43758.5453);
+}
+
+float2 srandom2(in float2 st) {
+    const float2 k = float2(.3183099, .3678794);
+    st = st * k + k.yx;
+    return -1. + 2. * fract(16. * k * fract(st.x * st.y * (st.x + st.y)));
+}
+
+float3 srandom3(in float3 p) {
+    p = float3( dot(p, float3(127.1, 311.7, 74.7)),
+            dot(p, float3(269.5, 183.3, 246.1)),
+            dot(p, float3(113.5, 271.9, 124.6)));
+    return -1. + 2. * fract(sin(p) * 43758.5453123);
+}
+
+float2 srandom2(in float2 p, const in float tileLength) {
+    p = mod(p, float2(tileLength));
+    return srandom2(p);
+}
+
+float3 srandom3(in float3 p, const in float tileLength) {
+    p = mod(p, float3(tileLength));
+    return srandom3(p);
+}
+
+// End include: ../generative/srandom.glsl
+// Already included or not found: ../sampler.glsl
+
+// Already included or not found: ../color/space/linear2gamma.glsl
+// Already included or not found: ../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample an equirect texture as it was a cubemap
+use: sampleEquirect(<SAMPLER_TYPE> texture, <float3> dir)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLEEQUIRECT_ITERATIONS: null
+    - SAMPLEEQUIRECT_FLIP_Y
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleEquirect(SAMPLER_TYPE tex, float3 dir) {
+    float2 st = xyz2equirect(dir);
+    return SAMPLER_FNC(tex, st);
+}
+
+float4 sampleEquirect(SAMPLER_TYPE tex, float3 dir, float lod) {
+
+
+    dir += srandom3( dir ) * 0.01 * lod;
+    float2 st = xyz2equirect(dir);
+    return SAMPLER_FNC(tex, st);
+
+}
+
+// End include: sample/equirect.glsl
+// Already included or not found: sample/nearest.glsl
+// Included from: sample/shadowLerp.glsl
+// Already included or not found: shadow.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample shadow map using PCF
+use: <float> sampleShadowLerp(<SAMPLER_TYPE> depths, <float2> size, <float2> uv, <float> compare)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sampleShadowLerp(SAMPLER_TYPE depths, float2 size, float2 uv, float compare) {
+    float2 texelSize = float2(1.0)/size;
+    float2 f = fract(uv*size+0.5);
+    float2 centroidUV = floor(uv*size+0.5)/size;
+    float lb = sampleShadow(depths, centroidUV+texelSize*float2(0.0, 0.0), compare);
+    float lt = sampleShadow(depths, centroidUV+texelSize*float2(0.0, 1.0), compare);
+    float rb = sampleShadow(depths, centroidUV+texelSize*float2(1.0, 0.0), compare);
+    float rt = sampleShadow(depths, centroidUV+texelSize*float2(1.0, 1.0), compare);
+    float a = mix(lb, lt, f.y);
+    float b = mix(rb, rt, f.y);
+    float c = mix(a, b, f.x);
+    return c;
+}
+
+// End include: sample/shadowLerp.glsl
+// Included from: sample/viewPosition.glsl
+// Included from: ../space/depth2viewZ.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert camera depth to view depth. based on https://github.com/mrdoob/three.js/blob/master/src/renderers/shaders/ShaderChunk/packing.glsl.js
+use: <float> depth2viewZ( <float> depth [, <float> near, <float> far] )
+options:
+    - CAMERA_NEAR_CLIP
+    - CAMERA_FAR_CLIP
+    - CAMERA_ORTHOGRAPHIC_PROJECTION, if it's not present is consider a PERECPECTIVE camera
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float depth2viewZ( const in float depth, const in float near, const in float far ) {
+    // PERSPECCTIVE
+    return ( near * far ) / ( ( far - near ) * depth - far );
+}
+
+// End include: ../space/depth2viewZ.glsl
+// Included from: ../space/screen2viewPosition.glsl
+// Included from: ../math/inverse.glsl
+/*
+contributors: Mikola Lysenko
+description: inverse matrixes
+use: <float|float2x2|float3x3|float4x4> inverse(in <float|float2x2|float3x3|float4x4> m)
+*/
+
+// End include: ../math/inverse.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: derive view surface position from screen coordinates and depth
+use: <float3> screen2viewPosition( const in <float2> screenPosition, const in <float> depth, const in <float> viewZ )
+options:
+    - CAMERA_PROJECTION_MATRIX: float4x4 matrix with camera projection
+    - INVERSE_CAMERA_PROJECTION_MATRIX: float4x4 matrix with the inverse camara projection
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 screen2viewPosition( const in float2 screenPosition, const in float depth, const in float viewZ ) {
+    float clipW = CAMERA_PROJECTION_MATRIX[2][3] * viewZ + CAMERA_PROJECTION_MATRIX[3][3];
+    float4 clipPosition = float4( ( float3(screenPosition, depth ) - 0.5 ) * 2.0, 1.0 ) * clipW;
+    return INVERSE_CAMERA_PROJECTION_MATRIX * clipPosition;
+}
+
+// End include: ../space/screen2viewPosition.glsl
+
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample the view Position from depthmap texture
+use: <float4> sampleViewPosition(<SAMPLER_TYPE> texDepth, <float2> st [, <float> near, <float> far])
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - CAMERA_NEAR_CLIP: required
+    - CAMERA_FAR_CLIP: required
+    - CAMERA_ORTHOGRAPHIC_PROJECTION, if it's not present is consider a PERECPECTIVE camera
+    - CAMERA_PROJECTION_MATRIX: float4x4 matrix with camera projection
+    - INVERSE_CAMERA_PROJECTION_MATRIX: float4x4 matrix with the inverse camara projection
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleViewPosition(const in float depth, const in float2 st, const in float near, const in float far) {
+    float viewZ = depth2viewZ(depth, near, far);
+    return screen2viewPosition(st, depth, viewZ);
+}
+
+float4 sampleViewPosition(SAMPLER_TYPE texDepth, const in float2 st, const in float near, const in float far) {
+    float depth = SAMPLER_FNC(texDepth, st).r;
+    float viewZ = depth2viewZ(depth, near, far);
+    return screen2viewPosition(st, depth, viewZ);
+}
+
+// End include: sample/viewPosition.glsl
+// Included from: sample/bumpMap.glsl
+// Already included or not found: derivative.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a RGB normal map into normal vectors
+use: SAMPLEBUMPMap(<SAMPLER_TYPE> texture, <float2> st, <float2> pixel)
+options:
+    - SAMPLEBUMPMAP_Z: Steepness of z before normalization, defaults to .01
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 sampleBumpMap(SAMPLER_TYPE tex, float2 st, float2 pixel) {
+    float2 deltas = sampleDerivative(tex, st, pixel);
+    return normalize( float3(deltas, SAMPLEBUMPMAP_Z) );
+}
+// End include: sample/bumpMap.glsl
+// Included from: sample/flow.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample a texture with a looping flow animation, using a direction to push, an elapse time and a cycle.
+use: sampleFlow(<SAMPLER_TYPE> tex, <float2> st, <float2> dir, <float> time, <float> cycle)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleFlow(SAMPLER_TYPE tex, float2 st, float2 dir, float time, float cycle) {
+    float halfCycle = cycle * 0.5;
+
+    float flowOffset0 = mod(time, cycle);
+    float flowOffset1 = mod(time + halfCycle, cycle);
+
+    float phase0 = flowOffset0;
+    float phase1 = flowOffset1;
+
+    // Sample normal map.
+    float4 A = SAMPLER_FNC(tex, (st + dir * phase0) );
+    float4 B = SAMPLER_FNC(tex, (st + dir * phase1) );
+
+    float f = (abs(halfCycle - flowOffset0) / halfCycle);
+    return mix( A, B, f );
+}
+// End include: sample/flow.glsl
+// Included from: sample/normalMap.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Standard way to get normals from a normal map
+use: sampleNormal(<SAMPLER_TYPE> tex, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 sampleNormalMap(in SAMPLER_TYPE tex, in float2 st) { return SAMPLER_FNC(tex, st).xyz * 2.0 - 1.0; }
+
+// End include: sample/normalMap.glsl
+// Included from: sample/shadowPCF.glsl
+// Already included or not found: shadowLerp.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample shadow map using PCF
+use:
+    - <float> sampleShadowPCF(<SAMPLER_TYPE> depths, <float2> size, <float2> uv, <float> compare)
+    - <float> sampleShadowPCF(<float3> lightcoord)
+options:
+    - LIGHT_SHADOWMAP_BIAS
+    - SAMPLESHADOWPCF_SAMPLER_FNC
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float sampleShadowPCF(SAMPLER_TYPE depths, float2 size, float2 uv, float compare) {
+    float2 pixel = 1.0/size;
+    float result = 0.0;
+    for (float x= -2.0; x <= 2.0; x++)
+        for (float y= -2.0; y <= 2.0; y++)
+            result += SAMPLESHADOWPCF_SAMPLER_FNC(depths, size, uv + float2(x,y) * pixel, compare);
+    return result/25.0;
+}
+
+// End include: sample/shadowPCF.glsl
+// Included from: sample/yuv.glsl
+// Included from: ../color/space/YCbCr2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts YCbCr to RGB according to https://en.wikipedia.org/wiki/YCbCr
+use: YCbCr2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 YCbCr2rgb(const in float3 ycbcr) {
+    float cb = ycbcr.y - .5;
+    float cr = ycbcr.z - .5;
+    float y = ycbcr.x;
+    float r = 1.402 * cr;
+    float g = -.344 * cb - .714 * cr;
+    float b = 1.772 * cb;
+    return float3(r, g, b) + y;
+}
+
+float4 YCbCr2rgb(const in float4 ycbcr) {
+    return float4(YCbCr2rgb(ycbcr.rgb),ycbcr.a);
+}
+
+// End include: ../color/space/YCbCr2rgb.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: a way to solve the YUV camare texture on iOS
+use: sampleYUV(<SAMPLER_TYPE> tex1, <SAMPLER_TYPE> tex2, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleYUV(in SAMPLER_TYPE tex_Y, in SAMPLER_TYPE tex_UV, in float2 st) {
+    float4 yuv = float4(0.);
+    yuv.xw = SAMPLER_FNC(tex_Y, st).ra;
+    yuv.yz = SAMPLER_FNC(tex_UV, st).rg;
+    return YCbCr2rgb(yuv);
+}
+
+// End include: sample/yuv.glsl
+// Included from: sample/clamp2edge.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a clamp to edge texture
+use: <float4> sampleClamp2edge(<SAMPLER_TYPE> tex, <float2> st [, <float2> texResolution]);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    float2 pixel = 1.0/texResolution;
+    return SAMPLER_FNC( tex, clamp(st, pixel, 1.0-pixel) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, clamp(st, float2(0.01), float2(0.99) ) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float edge) {
+    return SAMPLER_FNC( tex, clamp(st, float2(edge), float2(1.0 - edge) ) );
+}
+// End include: sample/clamp2edge.glsl
+// Included from: sample/fxaa.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: [Armin Ronacher, Matt DesLauriers]
+description: Basic FXAA implementation based on the code on geeks3d.com with the modification that the texture2DLod stuff was removed since it's unsupported by WebGL from https://github.com/mitsuhiko/webgl-meincraft
+use: sampleFXAA(<SAMPLER_TYPE> tex, <float2> st, <float2> pixel)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SAMPLEFXAA_REDUCE_MIN
+    - SAMPLEFXAA_REDUCE_MUL
+    - SAMPLEFXAA_SPAN_MAX
+    - SAMPLEFXAA_SAMPLE_FNC
+license:
+    - BSD licensed (BSD) Copyright (c) 2011 by Armin Ronacher
+    - MIT License (MIT) Copyright (c) 2014 Matt DesLauriers
+*/
+
+float4 sampleFXAA(SAMPLER_TYPE tex, float2 uv, float2 pixel) {
+    float3 rgbNW  = SAMPLEFXAA_SAMPLE_FNC(tex,uv.xy + float2( -1.0, -1.0 ) * pixel).xyz;
+    float3 rgbNE  = SAMPLEFXAA_SAMPLE_FNC(tex,uv.xy + float2( 1.0, -1.0 ) * pixel).xyz;
+    float3 rgbSW  = SAMPLEFXAA_SAMPLE_FNC(tex,uv.xy + float2( -1.0, 1.0 ) * pixel).xyz;
+    float3 rgbSE  = SAMPLEFXAA_SAMPLE_FNC(tex,uv.xy + float2( 1.0, 1.0 ) * pixel).xyz;
+    float4 rgbaM  = SAMPLEFXAA_SAMPLE_FNC(tex,uv.xy  * pixel);
+    float3 rgbM   = rgbaM.xyz;
+    float3 luma   = float3( 0.299, 0.587, 0.114 );
+    float lumaNW    = dot( rgbNW, luma );
+    float lumaNE    = dot( rgbNE, luma );
+    float lumaSW    = dot( rgbSW, luma );
+    float lumaSE    = dot( rgbSE, luma );
+    float lumaM     = dot( rgbM,  luma );
+    float lumaMin   = min( lumaM, min( min( lumaNW, lumaNE ), min( lumaSW, lumaSE ) ) );
+    float lumaMax   = max( lumaM, max( max( lumaNW, lumaNE) , max( lumaSW, lumaSE ) ) );
+    float2 dir = float2(-((lumaNW + lumaNE) - (lumaSW + lumaSE)),
+                     ((lumaNW + lumaSW) - (lumaNE + lumaSE)) );
+
+    float dirReduce = max(  ( lumaNW + lumaNE + lumaSW + lumaSE ) * ( 0.25 * SAMPLEFXAA_REDUCE_MUL ),
+                            SAMPLEFXAA_REDUCE_MIN );
+    float rcpDirMin = 1.0 / ( min( abs( dir.x ), abs( dir.y ) ) + dirReduce );
+    dir = min( float2(SAMPLEFXAA_SPAN_MAX,  SAMPLEFXAA_SPAN_MAX),
+                max(float2(-SAMPLEFXAA_SPAN_MAX, -SAMPLEFXAA_SPAN_MAX),
+                    dir * rcpDirMin)) * pixel;
+
+    float4 rgbA = 0.5 * ( SAMPLEFXAA_SAMPLE_FNC(tex, uv.xy + dir * (1.0/3.0 - 0.5)) +
+                        SAMPLEFXAA_SAMPLE_FNC(tex, uv.xy + dir * (2.0/3.0 - 0.5)) );
+    float4 rgbB = rgbA * 0.5 + 0.25 * (
+                        SAMPLEFXAA_SAMPLE_FNC(tex, uv.xy + dir * -0.5) +
+                        SAMPLEFXAA_SAMPLE_FNC(tex, uv.xy + dir * 0.5) );
+
+    float lumaB = dot(rgbB, float4(luma, 0.0));
+    if ( ( lumaB < lumaMin ) || ( lumaB > lumaMax ) )
+        return rgbA;
+    else
+        return rgbB;
+}
+
+// End include: sample/fxaa.glsl
+// Included from: sample/opticalFlow.glsl
+// Already included or not found: ../sampler.glsl
+// Already included or not found: ../math/const.glsl
+// Included from: ../color/space/rgb2hsv.glsl
+/*
+contributors: Sam Hocevar
+description: Pass a color in RGB and get HSB color. From http://lolengine.net/blog/2013/07/27/rgb-to-hsv-in-glsl
+use: rgb2hsv(<float3|float4> color)
+*/
+
+float3 rgb2hsv(const in float3 c) {
+    float4 K = float4(0., -0.33333333333333333333, 0.6666666666666666666, -1.0);
+    float4 p = c.g < c.b ? float4(c.bg, K.wz) : float4(c.gb, K.xy);
+    float4 q = c.r < p.x ? float4(p.xyw, c.r) : float4(c.r, p.yzx);
+    float d = q.x - min(q.w, q.y);
+    return float3(abs(q.z + (q.w - q.y) / (6. * d + HCV_EPSILON)),
+                d / (q.x + HCV_EPSILON),
+                q.x);
+}
+float4 rgb2hsv(const in float4 c) { return float4(rgb2hsv(c.rgb), c.a); }
+// End include: ../color/space/rgb2hsv.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    sample an optical flow direction where the angle is encoded in the Hue and magnitude in the Saturation
+use: sampleFlow(<SAMPLER_TYPE> tex, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 sampleOpticalFlow(SAMPLER_TYPE tex, float2 st) {
+    float3 data = SAMPLEOPTICALFLOW_SAMPLE_FNC(tex, st);
+    float3 hsv = rgb2hsv(data.rgb);
+    float a = (hsv.x * 2.0 - 1.0) * PI;
+    return float2(cos(a), -sin(a)) * hsv.y;
+}
+
+float2 sampleOpticalFlow(SAMPLER_TYPE tex, float2 st, float2 resolution, float max_dist) { return sampleOpticalFlow(tex, st) * (max_dist / resolution); }
+// End include: sample/opticalFlow.glsl
+// Included from: sample/smooth.glsl
+// Included from: ../math/cubic.glsl
+/*
+contributors: Inigo Quiles
+description: cubic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> cubic(<float|float2|float3|float4> value[, <float> in, <float> out]);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float cubic(const in float v) { return v*v*(3.0-2.0*v); }
+float2  cubic(const in float2 v)  { return v*v*(3.0-2.0*v); }
+float3  cubic(const in float3 v)  { return v*v*(3.0-2.0*v); }
+float4  cubic(const in float4 v)  { return v*v*(3.0-2.0*v); }
+
+float cubic(const in float v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float v2 = v * v;
+    float v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float2 cubic(const in float2 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float2 v2 = v * v;
+    float2 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float3 cubic(const in float3 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float3 v2 = v * v;
+    float3 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float4 cubic(const in float4 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float4 v2 = v * v;
+    float4 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+// End include: ../math/cubic.glsl
+// Included from: ../math/quintic.glsl
+/*
+contributors: Inigo Quiles
+description: quintic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> quintic(<float|float2|float3|float4> value);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float quintic(const in float v) { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float2  quintic(const in float2 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float3  quintic(const in float3 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+float4  quintic(const in float4 v)  { return v*v*v*(v*(v*6.0-15.0)+10.0); }
+
+// End include: ../math/quintic.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Inigo Quiles
+description: avoid the ugly artifacts of bilinear texture filtering. You can find more information here https://iquilezles.org/articles/texture
+use: <float4> sampleSmooth(<SAMPLER_TYPE> tex, <float2> st, <float2> texResolution)
+options:
+    - SAMPLER_FNC(TEX, UV): nan
+    - SAMPLESMOOTH_POLYNOMIAL: cubic or quartic
+examples:
+    - /shaders/sample_filter_nearest.frag
+*/
+
+float4 sampleSmooth(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    st *= texResolution + 0.5;
+    float2 fst = fract( st );
+    st = floor( st );
+    st += SAMPLESMOOTH_POLYNOMIAL(fst);
+    st = (st - 0.5) / texResolution;
+    return SAMPLER_FNC( tex, st );
+}
+// End include: sample/smooth.glsl
+// Included from: sample/zero.glsl
+// Already included or not found: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: turns alpha to zero if it's outside the texture normalize coordinates
+use: <float4> sampleZero(<SAMPLER_TYPE> tex, <float2> st);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= 0.0 || st.x >= 1.0 || st.y <= 0.0 || st.y >= 1.0)? 0.0 : 1.0);
+}
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st, float pad) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= pad || st.x >= 1.0-pad || st.y <= pad || st.y >= 1.0 - pad)? 0.0 : 1.0);
+}
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st, float2 pad) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= pad.x || st.x >= 1.0-pad.x || st.y <= pad.y || st.y >= 1.0 - pad.y)? 0.0 : 1.0);
+}
+
+float4 sampleZero(SAMPLER_TYPE tex, float2 st, float4 pad) {
+    return SAMPLER_FNC( tex, st ) * float4(1.0,1.0,1.0, (st.x <= pad.x || st.x >= pad.z || st.y <= pad.y || st.y >= pad.w)? 0.0 : 1.0);
+}
+
+// End include: sample/zero.glsl
+// Included from: sample/normalFromHeightMap.glsl
+// Already included or not found: ../sampler.glsl
+// Included from: ../math/pow3.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: power of 3
+use: <float|float2|float3|float4> pow3(<float|float2|float3|float4> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float pow3(const in float v) { return v * v * v; }
+float2 pow3(const in float2 v) { return v * v * v; }
+float3 pow3(const in float3 v) { return v * v * v; }
+float4 pow3(const in float4 v) { return v * v * v; }
+
+// End include: ../math/pow3.glsl
+
+/*
+contributors: Shadi El Hajj
+description: Given a height map texture, calculate normal at point (s, t)
+use: normalFromHeightMap(<SAMPLER_TYPE> heightMap, <float2> st, <float> strength, <float> offset)
+options:
+    - SAMPLE_CHANNEL: texture channel to sample from. Defaults to 0 (red)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float3 normalFromHeightMap(SAMPLER_TYPE heightMap, float2 st, float strength, float offset)
+{
+    offset = pow3(offset) * 0.1;
+
+    float p = SAMPLER_FNC(heightMap, st)[SAMPLE_CHANNEL];
+    float h = SAMPLER_FNC(heightMap, st + float2(offset, 0.0))[SAMPLE_CHANNEL];
+    float v = SAMPLER_FNC(heightMap, st + float2(0.0, offset))[SAMPLE_CHANNEL];
+
+    float3 a = float3(1, 0, (h - p) * strength);
+    float3 b = float3(0, 1, (v - p) * strength);
+
+    return normalize(cross(a, b));
+}
+
+float3 normalFromHeightMap(SAMPLER_TYPE heightMap, float2 st, float strength)
+{
+    return normalFromHeightMap(heightMap, st, strength, 0.5);
+
+}
+
+// End include: sample/normalFromHeightMap.glsl

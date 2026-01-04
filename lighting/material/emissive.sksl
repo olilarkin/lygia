@@ -1,0 +1,54 @@
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from gamma to linear color space.
+use: gamma2linear(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gamma2linear(const in float v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float3 gamma2linear(const in float3 v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float4 gamma2linear(const in float4 v) {
+    return float4(gamma2linear(v.rgb), v.a);
+}
+
+// End include: ../../color/space/gamma2linear.glsl
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material emissive property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialEmissive()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialEmissive() {
+    float3 emission = float3(0.0);
+
+    return emission;
+}

@@ -1,0 +1,65 @@
+const float SAMPLER_TYPE = sampler2D;
+const float4 GAUSSIANBLUR1D_FAST13_TYPE = float4;
+
+// Included from: ../../sample/clamp2edge.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a clamp to edge texture
+use: <float4> sampleClamp2edge(<SAMPLER_TYPE> tex, <float2> st [, <float2> texResolution]);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    float2 pixel = 1.0/texResolution;
+    return SAMPLER_FNC( tex, clamp(st, pixel, 1.0-pixel) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, clamp(st, float2(0.01), float2(0.99) ) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float edge) {
+    return SAMPLER_FNC( tex, clamp(st, float2(edge), float2(1.0 - edge) ) );
+}
+// End include: ../../sample/clamp2edge.glsl
+
+/*
+function: gaussianBlur1D_fast13
+contributors: Matt DesLauriers
+description: Adapted versions of gaussian fast blur 13 from https://github.com/Jam3/glsl-fast-gaussian-blur
+use: gaussianBlur1D_fast13(<SAMPLER_TYPE> texture, <float2> st, <float2> pixel_direction)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - GAUSSIANBLUR1D_FAST13_TYPE
+    - GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(TEX, UV)
+*/
+
+GAUSSIANBLUR1D_FAST13_TYPE gaussianBlur1D_fast13(in SAMPLER_TYPE tex, in float2 st, in float2 offset) {
+    GAUSSIANBLUR1D_FAST13_TYPE color = GAUSSIANBLUR1D_FAST13_TYPE(0.);
+    float2 off1 = float2(1.411764705882353) * offset;
+    float2 off2 = float2(3.2941176470588234) * offset;
+    float2 off3 = float2(5.176470588235294) * offset;
+    color += GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(tex, st) * .1964825501511404;
+    color += GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(tex, st + (off1)) * .2969069646728344;
+    color += GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(tex, st - (off1)) * .2969069646728344;
+    color += GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(tex, st + (off2)) * .09447039785044732;
+    color += GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(tex, st - (off2)) * .09447039785044732;
+    color += GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(tex, st + (off3)) * .010381362401148057;
+    color += GAUSSIANBLUR1D_FAST13_SAMPLER_FNC(tex, st - (off3)) * .010381362401148057;
+    return color;
+}

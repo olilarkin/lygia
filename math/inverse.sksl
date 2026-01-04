@@ -1,0 +1,5 @@
+/*
+contributors: Mikola Lysenko
+description: inverse matrixes
+use: <float|float2x2|float3x3|float4x4> inverse(in <float|float2x2|float3x3|float4x4> m)
+*/

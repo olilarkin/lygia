@@ -1,0 +1,40 @@
+const float SAMPLER_TYPE = sampler2D;
+const float4 BOXBLUR1D_TYPE = float4;
+const float BOXBLUR1D_KERNELSIZE = kernelSize;
+
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Simple one dimensional box blur, to be applied in two passes
+use: boxBlur1D(<SAMPLER_TYPE> texture, <float2> st, <float2> pixel_offset, <int> kernelSize)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - BOXBLUR1D_TYPE: default is float4
+    - BOXBLUR1D_SAMPLER_FNC(TEX, UV): default sample(tex, TEX, UV)
+    - BOXBLUR1D_KERNELSIZE: Use only for WebGL 1.0 and OpenGL ES 2.0 . For example RaspberryPis is not happy with dynamic loops. Default is 'kernelSize'
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+BOXBLUR1D_TYPE boxBlur1D(in SAMPLER_TYPE tex, in float2 st, in float2 offset, const int kernelSize) {
+    BOXBLUR1D_TYPE color = BOXBLUR1D_TYPE(0.);
+
+
+    float weight = 1. / kernelSizef;
+    for (int i = 0; i < BOXBLUR1D_KERNELSIZE; i++) {
+        float x = -.5 * (kernelSizef - 1.) + float(i);
+        color += BOXBLUR1D_SAMPLER_FNC(tex, st + offset * x ) * weight;
+    }
+    return color;
+}

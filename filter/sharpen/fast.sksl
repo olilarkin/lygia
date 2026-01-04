@@ -1,0 +1,52 @@
+const float SAMPLER_TYPE = sampler2D;
+const float SHARPENFAST_KERNELSIZE = 2;
+const float3 SHARPENFAST_TYPE = float3;
+
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+
+/*
+contributors: Johan Ismael
+description: Sharpening convolutional operation
+use: sharpen(<SAMPLER_TYPE> texture, <float2> st, <float2> pixel)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - SHARPENFAST_KERNELSIZE: Defaults 2
+    - SHARPENFAST_TYPE: defaults to float3
+    - SHARPENFAST_SAMPLER_FNC(TEX, UV): defaults to sample(tex, TEX, UV).rgb
+*/
+
+SHARPENFAST_TYPE sharpenFast(in SAMPLER_TYPE tex, in float2 coords, in float2 pixel, float strength) {
+    SHARPENFAST_TYPE sum = SHARPENFAST_TYPE(0.);
+    for (int i = 0; i < SHARPENFAST_KERNELSIZE; i++) {
+        float f_size = float(i) + 1.;
+        f_size *= strength;
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( -1., 0.) * pixel * f_size);
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 0., -1.) * pixel * f_size);
+        sum +=  5. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 0., 0.) * pixel * f_size);
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 0., 1.) * pixel * f_size);
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 1., 0.) * pixel * f_size);
+    }
+    return sum / float(SHARPENFAST_KERNELSIZE);
+}
+
+SHARPENFAST_TYPE sharpenFast(in SAMPLER_TYPE tex, in float2 coords, in float2 pixel) {
+    SHARPENFAST_TYPE sum = SHARPENFAST_TYPE(0.);
+    for (int i = 0; i < SHARPENFAST_KERNELSIZE; i++) {
+        float f_size = float(i) + 1.;
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( -1., 0.) * pixel * f_size);
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 0., -1.) * pixel * f_size);
+        sum +=  5. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 0., 0.) * pixel * f_size);
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 0., 1.) * pixel * f_size);
+        sum += -1. * SHARPENFAST_SAMPLER_FNC(tex, coords + float2( 1., 0.) * pixel * f_size);
+    }
+    return sum / float(SHARPENFAST_KERNELSIZE);
+}

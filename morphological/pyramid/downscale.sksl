@@ -1,0 +1,57 @@
+const float SAMPLER_TYPE = sampler2D;
+const float PYRAMID_H1 = 1.0334, 0.6836, 0.1507;
+
+// Included from: ../../math/absi.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: absolute of integer
+use: absi(<int> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/absi.glsl
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+
+/*
+contributors: [Lingdong Huang, Patricio Gonzalez Vivo]
+description: downscale for function for pyramids  https://www.cs.huji.ac.il/labs/cglab/projects/convpyr/data/convpyr-small.pdf
+use: <float4> pyramidDownscale(<SAMPLER_TYPE> tex, <float2> st, <float2> pixel)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - PYRAMID_SAMPLE_FNC(TEX, UV): specific function for sampling the texture (sample(...) or texture(...))
+    - PYRAMID_H1: |
+        row/col weights for a 5x5 kernel convolution, and this numbers are using to multiply the result of the sampling based on their distance to the center
+        flat average            0.2, 0.2, 0.2
+        gaussian weights        0.4, 0.228, 0.056
+        poisson fill            1.0334, 0.6836, 0.1507
+        laplacian integration   0.7, 0.5, 0.15
+license: MIT License (MIT C)opyright (c) 2020 Lingdong Huang
+*/
+
+
+float4 pyramidDownscale(SAMPLER_TYPE tex, float2 st, float2 pixel) {
+    const float3 h1 = float3(PYRAMID_H1);
+
+    float4 color = float4(0.0);
+    for (int dy = -2; dy <= 2; dy++) {
+        for (int dx = -2; dx <= 2; dx++) {
+            float2 uv = st + float2(float(dx), float(dy)) * pixel * 0.5;
+            if (uv.x <= 0.0 || uv.x >= 1.0 || uv.y <= 0.0 || uv.y >= 1.0)
+                continue;
+            color += PYRAMID_DOWNSCALE_SAMPLE_FNC(tex, uv) * h1[ absi(dx) ] * h1[ absi(dy) ];
+        }
+    }
+
+    return color;
+}

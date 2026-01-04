@@ -1,0 +1,41 @@
+const float3 TITANIUM_WHITE = float3(0.973, 0.961, 0.929);
+const float3 CADMIUM_YELLOW = float3(0.996, 0.925, 0.000);
+const float3 HANSA_YELLOW = float3(0.988, 0.827, 0.000);
+const float3 YELLOW_OCHRE = float3(0.706, 0.486, 0.188);
+const float3 CADMIUM_ORANGE = float3(1.000, 0.412, 0.000);
+const float3 CADMIUM_RED = float3(1.000, 0.153, 0.008);
+const float3 QUINACRIDONE_MAGENTA = float3(0.502, 0.008, 0.180);
+const float3 COBALT_VIOLET = float3(0.306, 0.000, 0.259);
+const float3 ULTRAMARINE_BLUE = float3(0.098, 0.000, 0.349);
+const float3 COBALTE_BLUE = float3(0.000, 0.129, 0.522);
+const float3 PHTHALO_BLUE = float3(0.051, 0.106, 0.267);
+const float3 PHTHALO_GREEN = float3(0.000, 0.235, 0.196);
+const float3 PERMANENT_GREEN = float3(0.027, 0.427, 0.086);
+const float3 SAP_GREEN = float3(0.420, 0.580, 0.016);
+const float3 BURNT_SIENNA = float3(0.482, 0.282, 0.000);
+const float3 IVORY_BLACK = float3(0.180, 0.180, 0.180);
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    Basic default color pigments. For specific manufacturer pigments you can use the following:
+
+        - winsor_oil
+
+        - rembrandt_oil
+
+        - gamblin_oil
+
+        - winsor_acrylics
+
+        - golden_acrylics
+
+        - liquitex_acrylics
+
+        - winsor_gouache
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_pigments.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/

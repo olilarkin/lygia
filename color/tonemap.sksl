@@ -1,0 +1,193 @@
+const float TONEMAP_FNC = tonemapReinhardJodie;
+
+// Included from: tonemap/aces.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+
+/*
+contributors: Narkowicz 2015
+description: ACES Filmic Tone Mapping Curve. https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
+use: <float3|float4> tonemapACES(<float3|float4> x)
+*/
+
+float3 tonemapACES(float3 v) {
+    const float a = 2.51;
+    const float b = 0.03;
+    const float c = 2.43;
+    const float d = 0.59;
+    const float e = 0.14;
+    return saturate((v*(a*v+b))/(v*(c*v+d)+e));
+}
+
+float4 tonemapACES(in float4 v) {
+    return float4(tonemapACES(v.rgb), v.a);
+}
+// End include: tonemap/aces.glsl
+// Included from: tonemap/debug.glsl
+/*
+contributors: nan
+description: |
+    Converts the input HDR RGB color into one of 16 debug colors that represent
+    the pixel's exposure. When the output is cyan, the input color represents
+    middle gray (18% exposure). Every exposure stop above or below middle gray
+    causes a color shift.
+
+    The relationship between exposures and colors is:
+
+    -5EV  - black
+    -4EV  - darkest blue
+    -3EV  - darker blue
+    -2EV  - dark blue
+    -1EV  - blue
+     OEV  - cyan
+    +1EV  - dark green
+    +2EV  - green
+    +3EV  - yellow
+    +4EV  - yellow-orange
+    +5EV  - orange
+    +6EV  - bright red
+    +7EV  - red
+    +8EV  - magenta
+    +9EV  - purple
+    +10EV - white
+
+use: <float3|float4> tonemapDebug(<float3|float4> x)
+*/
+
+// End include: tonemap/debug.glsl
+// Included from: tonemap/filmic.glsl
+/*
+contributors: [Jim Hejl, Richard Burgess-Dawson ]
+description: Haarm-Peter Duikers curve from John Hables presentation "Uncharted 2 HDR Lighting", Page 140, http://www.gdcvault.com/play/1012459/Uncharted_2__HDR_Lighting
+use: <float3|float4> tonemapFilmic(<float3|float4> x)
+*/
+
+float3 tonemapFilmic(float3 v) {
+    v = max(float3(0.0), v - 0.004);
+    v = (v * (6.2 * v + 0.5)) / (v * (6.2 * v + 1.7) + 0.06);
+    return v;
+}
+
+float4 tonemapFilmic(const float4 x) { return float4( tonemapFilmic(x.rgb), x.a ); }
+// End include: tonemap/filmic.glsl
+// Included from: tonemap/linear.glsl
+/*
+contributors: nan
+description: Linear tonemap (no modifications are applied)
+use: <float3|float4> tonemapLinear(<float3|float4> x)
+*/
+
+float3 tonemapLinear(const float3 v) { return v; }
+float4 tonemapLinear(const float4 v) { return v; }
+// End include: tonemap/linear.glsl
+// Included from: tonemap/reinhard.glsl
+/*
+contributors: [Erik Reinhard, Michael Stark, Peter Shirley, James Ferwerda]
+description: Photographic Tone Reproduction for Digital Images. http://www.cmap.polytechnique.fr/~peyre/cours/x2005signal/hdr_photographic.pdf
+use: <float3|float4> tonemapReinhard(<float3|float4> x)
+*/
+
+float3 tonemapReinhard(const float3 v) { return v / (1.0 + dot(v, float3(0.21250175, 0.71537574, 0.07212251))); }
+float4 tonemapReinhard(const float4 v) { return float4( tonemapReinhard(v.rgb), v.a ); }
+// End include: tonemap/reinhard.glsl
+// Included from: tonemap/reinhardJodie.glsl
+/*
+contributors: [Erik Reinhard, Michael Stark, Peter Shirley, James Ferwerda]
+description: Photographic Tone Reproduction for Digital Images. http://www.cmap.polytechnique.fr/~peyre/cours/x2005signal/hdr_photographic.pdf
+use: <float3|float4> tonemapReinhardJodie(<float3|float4> x)
+*/
+
+float3 tonemapReinhardJodie(const float3 x) {
+    float l = dot(x, float3(0.21250175, 0.71537574, 0.07212251));
+    float3 tc = x / (x + 1.0);
+    return mix(x / (l + 1.0), tc, tc);
+}
+float4 tonemapReinhardJodie(const float4 x) { return float4( tonemapReinhardJodie(x.rgb), x.a ); }
+// End include: tonemap/reinhardJodie.glsl
+// Included from: tonemap/uncharted.glsl
+/*
+contributors: nan
+description: Uncharted 2 tonemapping operator
+use: <float3|float4> tonemapUncharted(<float3|float4> x)
+*/
+
+float3 uncharted2Tonemap(const float3 x) {
+    const float A = 0.15;
+    const float B = 0.50;
+    const float C = 0.10;
+    const float D = 0.20;
+    const float E = 0.02;
+    const float F = 0.30;
+    return ((x * (A * x + C * B) + D * E) / (x * (A * x + B) + D * F)) - E / F;
+}
+
+float3 tonemapUncharted(const float3 x) {
+    const float W = 11.2;
+    const float exposureBias = 2.0;
+    float3 curr = uncharted2Tonemap(exposureBias * x);
+    float3 whiteScale = 1.0 / uncharted2Tonemap(float3(W));
+    return curr * whiteScale;
+}
+
+float4 tonemapUncharted(const float4 x) { return float4( tonemapUncharted(x.rgb), x.a); }
+// End include: tonemap/uncharted.glsl
+// Included from: tonemap/uncharted2.glsl
+/*
+author: John Hable
+description: Tonemapping function from presentation, uncharted 2 HDR Lighting, Page 142 to 143
+use: <float3|float4> tonemapUncharted2(<float3|float4> x)
+*/
+
+float3 tonemapUncharted2(float3 v) {
+    float A = 0.15; // 0.22
+    float B = 0.50; // 0.30
+    float C = 0.10;
+    float D = 0.20;
+    float E = 0.02; // 0.01
+    float F = 0.30;
+    float W = 11.2;
+
+    float4 x = float4(v, W);
+    x = ((x*(A*x+C*B)+D*E)/(x*(A*x+B)+D*F))-E/F;
+    return x.xyz / x.w;
+}
+
+float4 tonemapUncharted2(const float4 x) { return float4( tonemapUncharted2(x.rgb), x.a); }
+// End include: tonemap/uncharted2.glsl
+// Included from: tonemap/unreal.glsl
+/*
+contributors: Unreal Engine 4.0
+description:  Adapted to be close to TonemapACES, with similar range. Gamma 2.2 correction is baked in, don't use with sRGB conversion! https://docs.unrealengine.com/4.26/en-US/RenderingAndGraphics/PostProcessEffects/ColorGrading/
+use: <float3|float4> tonemapUnreal(<float3|float4> x)
+*/
+
+float3 tonemapUnreal(const float3 x) { return x / (x + 0.155) * 1.019; }
+float4 tonemapUnreal(const float4 x) { return float4(tonemapUnreal(x.rgb), x.a); }
+// End include: tonemap/unreal.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Tone maps the specified RGB color (meaning convert from HDR to LDR) inside the range [0..~8] to [0..1]. The input must be in linear HDR pre-exposed.
+use: tonemap(<float3|float4> rgb)
+options:
+    - TONEMAP_FNC: |
+        tonemapLinear, tonemapReinhard, tonemapUnreal, tonemapACES, tonemapDebug,
+        tonemapUncharter
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 tonemap(const float3 v) { return TONEMAP_FNC(v); }
+float4 tonemap(const float4 v) { return TONEMAP_FNC(v); }

@@ -1,0 +1,170 @@
+const float COLORDISTANCE_FNC = colorDistanceLABCIE94;
+
+// Included from: space/rgb2lab.glsl
+// Included from: rgb2xyz.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a linear RGB color to XYZ color space. Based on http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: <float3|float4> rgb2xyz(<float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2XYZ = float3x3(0.4124564, 0.3575761, 0.1804375, 0.2126729, 0.7151522, 0.0721750, 0.0193339, 0.1191920, 0.9503041);
+
+float3 rgb2xyz(const in float3 rgb) { return RGB2XYZ * rgb;}
+float4 rgb2xyz(const in float4 rgb) { return float4(rgb2xyz(rgb.rgb),rgb.a); }
+// End include: rgb2xyz.glsl
+// Included from: xyz2lab.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a XYZ color to Lab color space.
+use: xyz2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 xyz2lab(const in float3 c) {
+    float3 n = c / float3(95.047, 100.0, 108.883);
+    float3 c0 = pow(n, float3(1.0 / 3.0));
+    float3 c1 = (7.787 * n) + (16.0 / 116.0);
+    float3 v = mix(c0, c1, step(n, float3(0.008856)));
+    return float3((116.0 * v.y) - 16.0,
+                500.0 * (v.x - v.y),
+                200.0 * (v.y - v.z));
+}
+
+float4 xyz2lab(const in float4 c) { return float4(xyz2lab(c.xyz), c.w); }
+// End include: xyz2lab.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a RGB color to Lab color space.
+use: <float3|float4> rgb2lab(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rgb2lab(const in float3 c) { return xyz2lab( rgb2xyz( c ) ); }
+float4 rgb2lab(const in float4 rgb) { return float4(rgb2lab(rgb.rgb),rgb.a); }
+// End include: space/rgb2lab.glsl
+// Included from: space/rgb2YCbCr.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert RGB to YCbCr according to https://en.wikipedia.org/wiki/YCbCr
+use: rgb2YCbCr(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rgb2YCbCr(const in float3 rgb){
+    float y = dot(rgb, float3(0.299, 0.587, 0.114));
+    float cb = .5 + dot(rgb, float3(-0.168736, -0.331264, 0.5));
+    float cr = .5 + dot(rgb, float3(0.5, -0.418688, -0.081312));
+    return float3(y, cb, cr);
+}
+
+float4 rgb2YCbCr(const in float4 rgb) {
+    return float4(rgb2YCbCr(rgb.rgb),rgb.a);
+}
+// End include: space/rgb2YCbCr.glsl
+// Included from: space/rgb2YPbPr.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pass a color in RGB and get it in YPbPr from http://www.equasys.de/colorconversion.html
+use: <float3|float4> rgb2YPbPr(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2PBPR = float3x3(0.2126, 0.7152, 0.0722, -0.1145721060573399, -0.3854278939426601, 0.5, 0.5, -0.4541529083058166, -0.0458470916941834);
+
+float3 rgb2YPbPr(const in float3 rgb) { return RGB2PBPR * rgb; }
+float4 rgb2YPbPr(const in float4 rgb) { return float4(rgb2YPbPr(rgb.rgb),rgb.a); }
+
+// End include: space/rgb2YPbPr.glsl
+// Included from: space/rgb2yuv.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Pass a color in RGB and get it in YUB
+use: rgb2yuv(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+const float3x3 RGB2YUV = float3x3(0.2126, 0.7152, 0.0722, -0.09991, -0.33609, 0.426, 0.615, -0.55861, -0.05639);
+
+float3 rgb2yuv(const in float3 rgb) { return RGB2YUV * rgb; }
+float4 rgb2yuv(const in float4 rgb) { return float4(rgb2yuv(rgb.rgb),rgb.a); }
+
+// End include: space/rgb2yuv.glsl
+// Included from: space/rgb2oklab.glsl
+/*
+contributors: Bjorn Ottosson (@bjornornorn)
+description: |
+    Linear rgb to OKLab https://bottosson.github.io/posts/oklab/
+use: <float3\float4> rgb2oklab(<float3|float4> rgb)
+license:
+    - MIT License (MIT) Copyright (c) 2020 Björn Ottosson
+*/
+
+const float3x3 RGB2OKLAB_A = float3x3(0.2104542553, 0.7936177850, -0.0040720468, 1.9779984951, -2.4285922050, 0.4505937099, 0.0259040371, 0.7827717662, -0.8086757660);
+
+const float3x3 RGB2OKLAB_B = float3x3(0.4122214708, 0.5363325363, 0.0514459929, 0.2119034982, 0.6806995451, 0.1073969566, 0.0883024619, 0.2817188376, 0.6299787005);
+
+float3 rgb2oklab(const in float3 rgb) {
+    float3 lms = RGB2OKLAB_B * rgb;
+    return RGB2OKLAB_A * (sign(lms)*pow(abs(lms), float3(0.3333333333333)));
+
+}
+float4 rgb2oklab(const in float4 rgb) { return float4(rgb2oklab(rgb.rgb), rgb.a); }
+// End include: space/rgb2oklab.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Perceptual distance between two color according to CIE94 https://en.wikipedia.org/wiki/Color_difference#CIE94
+use: colorDistance(<float3|float4> rgbA, <float3|float4> rgbA)
+options:
+    - COLORDISTANCE_FNC: |
+        colorDistanceLABCIE94, colorDistanceLAB, colorDistanceYCbCr,
+        colorDistanceYPbPr, colorDistanceYUV, colorDistanceOKLAB
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float colorDistanceLABCIE94(in float3 rgb1, in float3 rgb2) {
+    float3 lab1 = rgb2lab(rgb1);
+    float3 lab2 = rgb2lab(rgb2);
+
+    float3 delta = lab1 - lab2;
+    float c1 = sqrt(lab1.y * lab1.y + lab1.z * lab1.z);
+    float c2 = sqrt(lab2.y * lab2.y + lab2.z * lab2.z);
+    float delta_c = c1 - c2;
+    float delta_h = delta.x * delta.x + delta.z * delta.z - delta_c * delta_c;
+    delta_h = mix( 0., sqrt(delta_h), step(0.,delta_h));
+
+    float sc = 1. +.045 * c1;
+    float sh = 1. + .015 * c1;
+
+    float delta_ckcsc = delta_c / sc;
+    float delta_hkhsh = delta_h / sh;
+
+    float delta_e = delta.x * delta.x + delta_ckcsc * delta_ckcsc + delta_hkhsh * delta_hkhsh;
+    return mix( 0., sqrt(delta_e), step(0.,delta_e));
+}
+
+float colorDistanceLAB(in float3 rgb1, in float3 rgb2)    { return distance(rgb2lab(rgb1), rgb2lab(rgb2)); }
+float colorDistanceYCbCr(in float3 rgb1, in float3 rgb2)  { return distance(rgb2YCbCr(rgb1).yz, rgb2YCbCr(rgb2).yz); }
+float colorDistanceYPbPr(in float3 rgb1, in float3 rgb2)  { return distance(rgb2YPbPr(rgb1).yz, rgb2YPbPr(rgb2).yz); }
+float colorDistanceYUV(in float3 rgb1, in float3 rgb2)    { return distance(rgb2yuv(rgb1), rgb2yuv(rgb2)); }
+float colorDistanceOKLAB(in float3 rgb1, in float3 rgb2)  { return distance(rgb2oklab(rgb1), rgb2oklab(rgb2)); }
+
+float colorDistance(in float3 rgb1, in float3 rgb2)       { return COLORDISTANCE_FNC(rgb1, rgb2); }
+float colorDistance(in float4 rgb1, in float4 rgb2)       { return COLORDISTANCE_FNC(rgb1.rgb, rgb2.rgb); }

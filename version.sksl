@@ -1,0 +1,11 @@
+const float LYGIA_VERSION_MAJOR = 1;
+const float LYGIA_VERSION_MINOR = 4;
+const float LYGIA_VERSION_PATCH = 0;
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: LYGIA version number
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/

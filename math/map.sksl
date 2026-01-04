@@ -1,0 +1,20 @@
+/*
+contributors: Johan Ismael
+description: Map a v between one range to another.
+use: <float|float2|float3|float4> map(<float|float2|float3|float4> v, <float|float2|float3|float4> inMin, <float|float2|float3|float4> inMax, <float|float2|float3|float4> outMin, <float|float2|float3|float4> outMax)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float map(float v, float iMin, float iMax ) { return (v-iMin)/(iMax-iMin); }
+float2 map(float2 v, float2 iMin, float2 iMax ) { return (v-iMin)/(iMax-iMin); }
+float3 map(float3 v, float3 iMin, float3 iMax ) { return (v-iMin)/(iMax-iMin); }
+float4 map(float4 v, float4 iMin, float4 iMax ) { return (v-iMin)/(iMax-iMin); }
+
+float map(in float v, in float iMin, in float iMax, in float oMin, in float oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }
+float2 map(in float2 v, in float2 iMin, in float2 iMax, in float2 oMin, in float2 oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }
+float3 map(in float3 v, in float3 iMin, in float3 iMax, in float3 oMin, in float3 oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }
+float4 map(in float4 v, in float4 iMin, in float4 iMax, in float4 oMin, in float4 oMax) { return oMin + (oMax - oMin) * (v - iMin) / (iMax - iMin); }

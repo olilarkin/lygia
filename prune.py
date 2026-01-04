@@ -2,7 +2,7 @@ import glob
 import argparse
 import os
 
-languages = { 
+languages = {
     'GLSL': {
         'ext': 'glsl',
         'frameworks': ["OpenGL", "WebGL", "Vulkan"],
@@ -22,6 +22,10 @@ languages = {
     'CUDA': {
         'ext': 'cuh',
         'frameworks': [ "CUDA" ],
+    },
+    'SKSL': {
+        'ext': 'sksl',
+        'frameworks': [ "Skia" ],
     },
 }
 

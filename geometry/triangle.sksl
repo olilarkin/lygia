@@ -1,0 +1,325 @@
+// Included from: triangle/area.glsl
+// Included from: triangle.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: This file contains the definition of the Triangle struct
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Triangle {
+    float3 a, b, c;
+};
+// End include: triangle.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns the area of a triangle
+use: <float> area(<Triangle> tri)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float area(Triangle _tri) { return length( cross( _tri.b - _tri.a, _tri.c - _tri.a) ) * 0.5; }
+// End include: triangle/area.glsl
+// Included from: triangle/barycentric.glsl
+// Already included or not found: triangle.glsl
+// Already included or not found: area.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns the barycentric coordinates of a point or triangle
+use: <float3> barycentric(<Triangle> tri [, <float3> pos])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 barycentric(float3 _a, float3 _b, float3 _c ) {
+    /* Derived from the book "Real-Time Collision Detection"
+     * by Christer Ericson published by Morgan Kaufmann in 2005 */
+    float daa = dot(_a, _a);
+    float dab = dot(_a, _b);
+    float dbb = dot(_b, _b);
+    float dca = dot(_c, _a);
+    float dcb = dot(_c, _b);
+    float denom = daa * dbb - dab * dab;
+    float y = (dbb * dca - dab * dcb) / denom;
+    float z = (daa * dcb - dab * dca) / denom;
+    return float3( 1.0f - y - z, y, z);
+}
+
+float3 barycentric(Triangle _tri) { return barycentric(_tri.a, _tri.b, _tri.c); }
+
+float3 barycentric(Triangle _tri, float3 _pos) {
+    float3 f0 = _tri.a - _pos;
+    float3 f1 = _tri.b - _pos;
+    float3 f2 = _tri.c - _pos;
+
+    return float3( length(cross(f1, f2)),                      // p1's triangle area / a
+                        length(cross(f2, f0)),                      // p2's triangle area / a
+                        length(cross(f0, f1)) ) / area(_tri) ;      // p3's triangle area / a
+}
+
+// End include: triangle/barycentric.glsl
+// Included from: triangle/centroid.glsl
+// Already included or not found: triangle.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns the centroid of a triangle
+use: <float3> centroid(<Triangle> tri)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 centroid(Triangle _tri) { return (_tri.a + _tri.b + _tri.c) * 0.3333333333333; }
+
+// End include: triangle/centroid.glsl
+// Included from: triangle/contain.glsl
+// Already included or not found: triangle.glsl
+
+/*
+contributors: Thomas Müller & Alex Evans
+description: Does the position lie within the triangle
+use: <float3> contain(<Triangle> tri, <float3> _pos)
+*/
+
+bool contain(Triangle _tri, float3 _pos) {
+    // Move the triangle so that the point becomes the
+    // triangles origin
+    float3 local_a = _tri.a - _pos;
+    float3 local_b = _tri.b - _pos;
+    float3 local_c = _tri.c - _pos;
+
+    // The point should be moved too, so they are both
+    // relative, but because we don't use p in the
+    // equation anymore, we don't need it!
+    // p -= p;
+
+    // Compute the normal vectors for triangles:
+    // u = normal of PBC
+    // v = normal of PCA
+    // w = normal of PAB
+
+    float3 u = cross(local_b, local_c);
+    float3 v = cross(local_c, local_a);
+    float3 w = cross(local_a, local_b);
+
+    // Test to see if the normals are facing the same direction.
+    // If yes, the point is inside, otherwise it isn't.
+    return dot(u, v) >= 0.0 && dot(u, w) >= 0.0;
+}
+
+// End include: triangle/contain.glsl
+// Included from: triangle/distanceSq.glsl
+// Already included or not found: triangle.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+
+/*
+contributors: Inigo Quiles
+description: Returns the closest sq distance to the surface of a triangle
+use: <float3> closestDistanceSq(<Triangle> tri, <float3> _pos)
+*/
+
+float distanceSq(Triangle _tri, float3 _pos) {
+    // prepare data
+    float3 v21 = _tri.b - _tri.a; float3 p1 = _pos - _tri.a;
+    float3 v32 = _tri.c - _tri.b; float3 p2 = _pos - _tri.b;
+    float3 v13 = _tri.a - _tri.c; float3 p3 = _pos - _tri.c;
+    float3 nor = cross( v21, v13 );
+    return sqrt(
+                    // inside/outside test
+                    (sign( dot(cross(v21,nor),p1)) +
+                     sign( dot(cross(v32,nor),p2)) +
+                     sign( dot(cross(v13,nor),p3)) < 2.0)
+                    ?
+                    // 3 edges
+                    min( min(
+                    lengthSq(v21 *  saturate( dot(v21,p1)/lengthSq(v21) ) - p1),
+                    lengthSq(v32 *  saturate( dot(v32,p2)/lengthSq(v32) ) - p2) ),
+                    lengthSq(v13 *  saturate( dot(v13,p3)/lengthSq(v13) ) - p3) )
+                    :
+                    // 1 face
+                    dot(nor,p1)* dot(nor,p1)/lengthSq(nor)
+                );
+}
+
+// End include: triangle/distanceSq.glsl
+// Included from: triangle/signedDistance.glsl
+// Already included or not found: triangle.glsl
+// Included from: normal.glsl
+// Already included or not found: triangle.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns the normal of a triangle
+use: <float3> normal(<Triangle> tri)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 normal(Triangle _tri) { return normalize( cross( _tri.b - _tri.a, _tri.c - _tri.a) ); }
+
+// End include: normal.glsl
+// Included from: closestPoint.glsl
+// Already included or not found: triangle.glsl
+// Already included or not found: barycentric.glsl
+
+/*
+contributors:
+description: Returns the closest point on the surface of a triangle
+use: <float3> closestDistance(<Triangle> tri, <float3> _pos)
+*/
+
+// https://github.com/nmoehrle/libacc/blob/master/primitives.h#L71
+float3 closestPoint(Triangle _tri, float3 _triNormal, float3 _pos) {
+    float3 ab = _tri.b - _tri.a;
+    float3 ac = _tri.c - _tri.a;
+    float3 normal = _triNormal;
+
+    float3 p = _pos - dot(_triNormal, _pos - _tri.a) * _triNormal;
+    float3 ap = p - _tri.a;
+
+    float3 bcoords = barycentric(ab, ac, ap);
+
+    if (bcoords.x < 0.0f) {
+        float3 bc = _tri.c - _tri.b;
+        float n = length( bc );
+        float t = max(0.0f, min( dot(bc, p - _tri.b)/n, n));
+        return _tri.b + t / n * bc;
+    }
+
+    if (bcoords.y < 0.0f) {
+        float3 ca = _tri.a - _tri.c;
+        float n = length( ca );
+        float t = max(0.0f, min( dot(ca, p - _tri.c)/n, n));
+        return _tri.c + t / n * ca;
+    }
+
+    if (bcoords.z < 0.0f) {
+        float n = length( ab );
+        float t = max(0.0f, min( dot(ab, p - _tri.a)/n, n));
+        return _tri.a + t / n * ab;
+    }
+
+    return (_tri.a * bcoords.x + _tri.b * bcoords.y + _tri.c * bcoords.z);
+}
+
+// https://github.com/nmoehrle/libacc/blob/master/primitives.h#L71
+float3 closestPoint(Triangle _tri, float3 _pos) {
+    float3 ab = _tri.b - _tri.a;
+    float3 ac = _tri.c - _tri.a;
+    float3 normal = normalize( cross(ac,ab) );
+
+    float3 p = _pos - dot(normal, _pos - _tri.a) * normal;
+    float3 ap = p - _tri.a;
+
+    float3 bcoords = barycentric(ab, ac, ap);
+
+    if (bcoords.x < 0.0f) {
+        float3 bc = _tri.c - _tri.b;
+        float n = length( bc );
+        float t = max(0.0f, min( dot(bc, p - _tri.b)/n, n));
+        return _tri.b + t / n * bc;
+    }
+
+    if (bcoords.y < 0.0f) {
+        float3 ca = _tri.a - _tri.c;
+        float n = length( ca );
+        float t = max(0.0f, min( dot(ca, p - _tri.c)/n, n));
+        return _tri.c + t / n * ca;
+    }
+
+    if (bcoords.z < 0.0f) {
+        float n = length( ab );
+        float t = max(0.0f, min( dot(ab, p - _tri.a)/n, n));
+        return _tri.a + t / n * ab;
+    }
+
+    return (_tri.a * bcoords.x + _tri.b * bcoords.y + _tri.c * bcoords.z);
+}
+
+// End include: closestPoint.glsl
+
+/*
+contributors:
+description: Returns the signed distance from the surface of a triangle to a point
+use: <float3> closestDistance(<Triangle> tri, <float3> _pos)
+*/
+
+float signedDistance(Triangle _tri, float3 _triNormal, float3 _p) {
+    float3 nearest = closestPoint(_tri, _triNormal, _p);
+    float3 delta = _p - nearest;
+    float distance = length(delta);
+    distance *= sign( dot(delta/distance, _triNormal) );
+    return distance;
+}
+
+float signedDistance(Triangle _tri, float3 _p) { return signedDistance(_tri, normal(_tri), _p); }
+
+// End include: triangle/signedDistance.glsl
+// Already included or not found: triangle/closestPoint.glsl
+// Included from: triangle/intersect.glsl
+// Already included or not found: triangle.glsl
+// Included from: ../../lighting/ray.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Ray Structure
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Ray {
+    float3 origin;
+    float3 direction;
+};
+// End include: ../../lighting/ray.glsl
+
+/*
+contributors: Inigo Quiles
+description: Based on https://www.iquilezles.org/www/articles/intersectors/intersectors.htm
+use: <float> intersect(<Triangle> tri, <float3> rayOrigin, <float3> rayDir, out <float3> intersectionPoint)
+*/
+
+float intersect(Triangle _tri, float3 _rayOrigin, float3 _rayDir, inout float3 _point) {
+    float3 v1v0 = _tri.b - _tri.a;
+    float3 v2v0 = _tri.c - _tri.a;
+    float3 rov0 = _rayOrigin - _tri.a;
+    _point = cross(v1v0, v2v0);
+    float3 q = cross(rov0, _rayDir);
+    float d = 1.0f / dot(_rayDir, _point);
+    float u = d * -dot(q, v2v0);
+    float v = d *  dot(q, v1v0);
+    float t = d * -dot(_point, rov0);
+    if (u < 0.0f || u > 1.0f || v < 0.0f || (u+v) > 1.0f || t < 0.0f)
+        t = 9999999.9f; // No intersection
+
+    return t;
+}
+
+float intersect(Triangle _tri, Ray _ray, inout float3 _point) { return intersect(_tri, _ray.origin, _ray.direction, _point); }
+float intersect(Triangle _tri, Ray _ray) {
+    float3 p;
+    return intersect(_tri, _ray, p);
+}
+
+// End include: triangle/intersect.glsl
+// Already included or not found: triangle/normal.glsl

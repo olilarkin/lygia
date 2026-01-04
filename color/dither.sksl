@@ -1,0 +1,413 @@
+const float DITHER_INTERLEAVEDGRADIENTNOISE_COORD = sk_FragCoord.xy;
+const float DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION = 255;
+const float HIGHP = highp;
+const float DITHER_VLACHOS_COORD = sk_FragCoord.xy;
+const float DITHER_VLACHOS_PRECISION = 256;
+const float DITHER_TRIANGLENOISE_COORD = sk_FragCoord.xy;
+const float DITHER_TRIANGLENOISE_PRECISION = 255;
+const float SAMPLER_TYPE = sampler2D;
+const float DITHER_BLUENOISE_COORD = sk_FragCoord.xy;
+const float DITHER_BLUENOISE_PRECISION = 256;
+const float2 BLUENOISE_TEXTURE_RESOLUTION = float2(1024.0);
+const float DITHER_SHIFT_COORD = sk_FragCoord.xy;
+const float DITHER_SHIFT_PRECISION = 256;
+const float DITHER_BAKER_COORD = sk_FragCoord.xy;
+const float DITHER_BAYER_PRECISION = 256;
+const float DITHER_FNC = ditherVlachos;
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Set of dither methods
+use: <float4|float3|float> dither(<float4|float3|float> value[, <float> time])
+options:
+    - DITHER_FNC
+    - RESOLUTION: view port resolution
+    - BLUENOISE_TEXTURE_RESOLUTION
+    - BLUENOISE_TEXTURE
+    - DITHER_TIME: followed with an elapsed seconds uniform
+    - DITHER_CHROMATIC
+    - DITHER_PRECISION
+    - SAMPLER_FNC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// Included from: dither/interleavedGradientNoise.glsl
+// Included from: ../../math/decimate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: decimate a value with an specific precision
+use: <float|float2|float3|float4> decimate(<float|float2|float3|float4> value, <float|float2|float3|float4> precision)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float decimate(float v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float2 p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float3 p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float4 p){ return floor(v*p)/p; }
+// End include: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Jimenez 2014, "Next Generation Post-Processing Call of Duty" http://advances.realtimerendering.com/s2014/index.html'
+use: <float4|float3|float> interleavedGradientNoise(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_INTERLEAVEDGRADIENTNOISE_TIME
+    - DITHER_INTERLEAVEDGRADIENTNOISE_COORD
+    - DITHER_INTERLEAVEDGRADIENTNOISE_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherInterleavedGradientNoise(float2 st) {
+    st = floor(st);
+    return fract(52.982919 * fract(dot(float2(0.06711, 0.00584), st))) * 2.0 - 1.0;
+}
+
+float ditherInterleavedGradientNoise(const float value, const float2 st, const int pres) {
+    float ditherPattern = ditherInterleavedGradientNoise(st);
+    return value + ditherPattern / 255.0;
+}
+
+float3 ditherInterleavedGradientNoise(const float3 color, const float2 st, const int pres) {
+    float3 ditherPattern = float3(ditherInterleavedGradientNoise(st));
+
+    // return color + ditherPattern / 255.0;
+
+    float d = float(pres);
+    float h = 0.5 / d;
+    // float3 decimated = decimate(color, d);
+    // float3 diff = (color - decimated) * d;
+    // ditherPattern = step(ditherPattern, diff);
+    return decimate(color - h + ditherPattern / d, d);
+}
+
+// float ditherInterleavedGradientNoise(const float b, const float2 st) { return b + triangleNoise(st) / float(DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION); }
+float3 ditherInterleavedGradientNoise(const float3 color, const float2 xy) {  return ditherInterleavedGradientNoise(color, xy, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION); }
+float4 ditherInterleavedGradientNoise(const float4 color, const float2 xy) {  return float4(ditherInterleavedGradientNoise(color.rgb, xy, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION), color.a); }
+
+float ditherInterleavedGradientNoise(const float val, int pres) { return ditherInterleavedGradientNoise(float3(val),DITHER_INTERLEAVEDGRADIENTNOISE_COORD, pres).r; }
+float3 ditherInterleavedGradientNoise(const float3 color, int pres) { return ditherInterleavedGradientNoise(color, DITHER_INTERLEAVEDGRADIENTNOISE_COORD, pres); }
+float4 ditherInterleavedGradientNoise(const float4 color, int pres) { return float4(ditherInterleavedGradientNoise(color.rgb, DITHER_INTERLEAVEDGRADIENTNOISE_COORD, pres), color.a); }
+
+float ditherInterleavedGradientNoise(const float val) { return ditherInterleavedGradientNoise(float3(val), DITHER_INTERLEAVEDGRADIENTNOISE_COORD, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION).r; }
+float3 ditherInterleavedGradientNoise(const float3 color) { return ditherInterleavedGradientNoise(color, DITHER_INTERLEAVEDGRADIENTNOISE_COORD, DITHER_INTERLEAVEDGRADIENTNOISE_PRECISION); }
+float4 ditherInterleavedGradientNoise(const float4 color) { return float4(ditherInterleavedGradientNoise(color.rgb), color.a); }
+
+// End include: dither/interleavedGradientNoise.glsl
+// Included from: dither/vlachos.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Vlachos 2016, "Advanced VR Rendering" http://alex.vlachos.com/graphics/Alex_Vlachos_Advanced_VR_Rendering_GDC2015.pdf'
+use: <float4|float3|float> ditherVlachos(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_VLACHOS_TIME
+    - DITHER_VLACHOS_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherVlachos(float b, float2 st) {
+    HIGHP float noise = dot(float2(171.0, 231.0), st);
+    noise = fract(noise / 71.0);
+    noise = (noise * 2.0) - 1.0;
+    return b + (noise / 255.0);
+}
+
+float3 ditherVlachos(float2 st) {
+    HIGHP float3 noise = float3(dot(float2(171.0, 231.0), st));
+    noise = fract(noise / float3(103.0, 71.0, 97.0));
+    return noise;
+}
+
+float3 ditherVlachos(const in float3 color, const in float2 st, const int pres) {
+    // return color + ditherVlachos(st) / 255.0;
+
+    float d = float(pres);
+    float3 ditherPattern = ditherVlachos(st);
+    return decimate(color + ditherPattern / d, d);
+}
+float3 ditherVlachos(const in float3 color, const in float2 xy) {
+    return ditherVlachos(color, xy, DITHER_VLACHOS_PRECISION);
+}
+
+float4 ditherVlachos(float4 color, float2 st) { return float4(ditherVlachos(color.rgb, st), color.a);}
+
+float ditherVlachos(float val) { return ditherVlachos(val, DITHER_VLACHOS_COORD);}
+float3 ditherVlachos(float3 color) { return ditherVlachos(color, DITHER_VLACHOS_COORD);}
+float4 ditherVlachos(float4 color) { return float4(ditherVlachos(color.rgb), color.a);}
+
+// End include: dither/vlachos.glsl
+// Included from: dither/triangleNoise.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: "2016, Banding in Games: A Noisy Rant"
+use:
+    - <float4|float3|float> ditherTriangleNoise(<float4|float3|float> value, <float2> st, <float> time)
+    - <float4|float3|float> ditherTriangleNoise(<float4|float3|float> value, <float> time)
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float triangleNoise(HIGHP in float2 st) {
+    st = floor(st);
+    st  = fract(st * float2(5.3987, 5.4421));
+    st += dot(st.yx, st.xy + float2(21.5351, 14.3137));
+
+    HIGHP float xy = st.x * st.y;
+    return (fract(xy * 95.4307) + fract(xy * 75.04961) - 1.0);
+}
+
+float3 ditherTriangleNoise(const in float3 color, const HIGHP in float2 st, const int pres) {
+
+    float3 ditherPattern = float3(triangleNoise(st));
+
+    // return color + ditherPattern / 255.0;
+    float d = float(pres);
+    float h = 0.5/d;
+    return decimate(color - h + ditherPattern / d, d);
+}
+
+float ditherTriangleNoise(const in float b, const HIGHP in float2 st) { return b + triangleNoise(st) / float(DITHER_TRIANGLENOISE_PRECISION); }
+float3 ditherTriangleNoise(const in float3 color, const in float2 xy) {  return ditherTriangleNoise(color, xy, DITHER_TRIANGLENOISE_PRECISION); }
+float4 ditherTriangleNoise(const in float4 color, const in float2 xy) {  return float4(ditherTriangleNoise(color.rgb, xy, DITHER_TRIANGLENOISE_PRECISION), color.a); }
+
+float ditherTriangleNoise(const in float val, int pres) { return ditherTriangleNoise(float3(val),DITHER_TRIANGLENOISE_COORD, pres).r; }
+float3 ditherTriangleNoise(const in float3 color, int pres) { return ditherTriangleNoise(color, DITHER_TRIANGLENOISE_COORD, pres); }
+float4 ditherTriangleNoise(const in float4 color, int pres) { return float4(ditherTriangleNoise(color.rgb, DITHER_TRIANGLENOISE_COORD, pres), color.a); }
+
+float ditherTriangleNoise(const in float val) { return ditherTriangleNoise(float3(val), DITHER_TRIANGLENOISE_COORD, DITHER_TRIANGLENOISE_PRECISION).r; }
+float3 ditherTriangleNoise(const in float3 color) { return ditherTriangleNoise(color, DITHER_TRIANGLENOISE_COORD, DITHER_TRIANGLENOISE_PRECISION); }
+float4 ditherTriangleNoise(const in float4 color) { return float4(ditherTriangleNoise(color.rgb), color.a); }
+// End include: dither/triangleNoise.glsl
+// Included from: dither/blueNoise.glsl
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+// Already included or not found: ../../math/decimate.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: blue noise dithering
+use:
+    - <float4|float3|float> ditherBlueNoise(<float4|float3|float> value, <float2> st, <float> time)
+    - <float4|float3|float> ditherBlueNoise(<float4|float3|float> value, <float> time)
+options:
+    - SAMPLER_FNC
+    - BLUENOISE_TEXTURE
+    - BLUENOISE_TEXTURE_RESOLUTION
+    - DITHER_BLUENOISE_CHROMATIC
+    - DITHER_BLUENOISE_TIME
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherBlueNoise(float2 p) {
+    const float SEED1 = 1.705;
+    const float size = 5.5;
+    p = floor(p);
+    float2 p1 = p;
+    p += 10.0;
+    p = floor(p/size)*size;
+    p = fract(p * 0.1) + 1.0 + p * float2(0.0002, 0.0003);
+    float a = fract(1.0 / (0.000001 * p.x * p.y + 0.00001));
+    a = fract(1.0 / (0.000001234 * a + 0.00001));
+    float b = fract(1.0 / (0.000002 * (p.x * p.y + p.x) + 0.00001));
+    b = fract(1.0 / (0.0000235*b + 0.00001));
+    float2 r = float2(a, b) - 0.5;
+    p1 += r * 8.12235325;
+    return fract(p1.x * SEED1 + p1.y/(SEED1+0.15555));
+}
+
+float3 ditherBlueNoise(const in float3 color, const in float2 xy, const int pres) {
+    float d = float(pres);
+    float3 decimated = decimate(color, d);
+    float3 diff = (color - decimated) * d;
+    return saturate(decimate(color + step(float3(ditherBlueNoise(xy)), diff) / d, d));
+}
+
+float ditherBlueNoise(const in float val, const in float2 xy, const int pres) { return ditherBlueNoise(float3(val), xy, pres).r; }
+float4 ditherBlueNoise(const in float4 color, const in float2 xy, const int pres) { return float4(ditherBlueNoise(color.rgb, xy, pres), color.a); }
+
+float ditherBlueNoise(const in float val, const in float2 xy) { return ditherBlueNoise(float3(val), xy, DITHER_BLUENOISE_PRECISION).r; }
+float3 ditherBlueNoise(const in float3 color, const in float2 xy) { return ditherBlueNoise(color, xy, DITHER_BLUENOISE_PRECISION); }
+float4 ditherBlueNoise(const in float4 color, const in float2 xy) {  return float4(ditherBlueNoise(color.rgb, xy, DITHER_BLUENOISE_PRECISION), color.a); }
+
+float ditherBlueNoise(float val) { return ditherBlueNoise(val, DITHER_BLUENOISE_COORD, DITHER_BLUENOISE_PRECISION); }
+float3 ditherBlueNoise(float3 color) { return ditherBlueNoise(color, DITHER_BLUENOISE_COORD, DITHER_BLUENOISE_PRECISION); }
+float4 ditherBlueNoise(float4 color) { return ditherBlueNoise(color, DITHER_BLUENOISE_COORD, DITHER_BLUENOISE_PRECISION); }
+
+// End include: dither/blueNoise.glsl
+// Included from: dither/shift.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Vlachos 2016, "Advanced VR Rendering" http://alex.vlachos.com/graphics/Alex_Vlachos_Advanced_VR_Rendering_GDC2015.pdfs'
+use: <float4|float3|float> ditherShift(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_SHIFT_TIME
+    - DITHER_SHIFT_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherShift(const in float b, const in float2 st, const int pres) {
+    //Bit-depth of display. Normally 8 but some LCD monitors are 7 or even 6-bit.
+    float dither_bit = 8.0;
+
+    //Calculate grid position
+    float grid_position = fract( dot( st - float2(0.5,0.5) , float2(1.0/16.0,10.0/36.0) + 0.25 ) );
+
+    //Calculate how big the shift should be
+    float dither_shift = (0.25) * (1.0 / (pow(2.0,dither_bit) - 1.0));
+
+    //modify shift according to grid position.
+    dither_shift = mix(2.0 * dither_shift, -2.0 * dither_shift, grid_position); //shift according to grid position.
+
+    //shift the color by dither_shift
+    return b + 0.5/255.0 + dither_shift;
+}
+
+float3 ditherShift(const in float3 color, const in float2 st, const int pres) {
+    //Bit-depth of display. Normally 8 but some LCD monitors are 7 or even 6-bit.
+    float dither_bit = 8.0;
+
+    // Calculate grid position
+    float grid_position = fract( dot( st - float2(0.5,0.5) , float2(1.0/16.0,10.0/36.0) + 0.25 ) );
+
+    //Calculate how big the shift should be
+    float dither_shift = (0.25) * (1.0 / (pow(2.0,dither_bit) - 1.0));
+
+    //Shift the individual colors differently, thus making it even harder to see the dithering pattern
+    float3 ditherPattern = float3(dither_shift);
+
+    //modify shift according to grid position.
+    ditherPattern = mix(2.0 * ditherPattern, -2.0 * ditherPattern, grid_position); //shift according to grid position.
+
+    //shift the color by dither_shift
+
+    float d = float(pres);
+    float h = 0.5/d;
+    return decimate(color + h + ditherPattern, d);
+}
+
+float ditherShift(const in float value, const in float2 xy) {  return ditherShift(value, xy, DITHER_SHIFT_PRECISION); }
+float3 ditherShift(const in float3 color, const in float2 xy) {  return ditherShift(color, xy, DITHER_SHIFT_PRECISION); }
+float4 ditherShift(const in float4 color, const in float2 xy) {  return float4(ditherShift(color.rgb, xy, DITHER_SHIFT_PRECISION), color.a); }
+
+float ditherShift(const in float val, int pres) { return ditherShift(float3(val),DITHER_SHIFT_COORD, pres).r; }
+float3 ditherShift(const in float3 color, int pres) { return ditherShift(color, DITHER_SHIFT_COORD, pres); }
+float4 ditherShift(const in float4 color, int pres) { return float4(ditherShift(color.rgb, DITHER_SHIFT_COORD, pres), color.a); }
+
+float ditherShift(const in float val) { return ditherShift(float3(val), DITHER_SHIFT_COORD, DITHER_SHIFT_PRECISION).r; }
+float3 ditherShift(const in float3 color) { return ditherShift(color, DITHER_SHIFT_COORD, DITHER_SHIFT_PRECISION); }
+float4 ditherShift(const in float4 color) { return float4(ditherShift(color.rgb), color.a); }
+
+// End include: dither/shift.glsl
+// Included from: dither/bayer.glsl
+// Already included or not found: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Dither using a 8x8 Bayer matrix
+use:
+    - <float4|float3|float> ditherBayer(<float4|float3|float> value, <float2> st, <float> time)
+    - <float4|float3|float> ditherBayer(<float4|float3|float> value, <float2> st)
+    - <float> ditherBayer(<float2> xy)
+options:
+    - DITHER_BAKER_COORD
+examples:
+    - /shaders/color_dither_bayer.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherBayer(const in float2 xy) {
+    float kern[64];
+    kern[ 0] = 0.000; kern[ 1] = 0.500; kern[ 2] = 0.124; kern[ 3] = 0.624; kern[ 4] = 0.028; kern[ 5] = 0.532; kern[ 6] = 0.156; kern[ 7] = 0.656;
+    kern[ 8] = 0.752; kern[ 9] = 0.248; kern[10] = 0.876; kern[11] = 0.376; kern[12] = 0.784; kern[13] = 0.280; kern[14] = 0.908; kern[15] = 0.404;
+    kern[16] = 0.188; kern[17] = 0.688; kern[18] = 0.060; kern[19] = 0.564; kern[20] = 0.216; kern[21] = 0.720; kern[22] = 0.092; kern[23] = 0.596;
+    kern[24] = 0.940; kern[25] = 0.436; kern[26] = 0.812; kern[27] = 0.312; kern[28] = 0.972; kern[29] = 0.468; kern[30] = 0.844; kern[31] = 0.344;
+    kern[32] = 0.044; kern[33] = 0.548; kern[34] = 0.172; kern[35] = 0.672; kern[36] = 0.012; kern[37] = 0.516; kern[38] = 0.140; kern[39] = 0.640;
+    kern[40] = 0.800; kern[41] = 0.296; kern[42] = 0.924; kern[43] = 0.420; kern[44] = 0.768; kern[45] = 0.264; kern[46] = 0.892; kern[47] = 0.392;
+    kern[48] = 0.232; kern[49] = 0.736; kern[50] = 0.108; kern[51] = 0.608; kern[52] = 0.200; kern[53] = 0.704; kern[54] = 0.076; kern[55] = 0.580;
+    kern[56] = 0.988; kern[57] = 0.484; kern[58] = 0.860; kern[59] = 0.360; kern[60] = 0.956; kern[61] = 0.452; kern[62] = 0.828; kern[63] = 0.328;
+    int index = int(mod(xy.x, 8.0)) + (int(mod(xy.y, 8.0)) * 8);
+    return kern[index];
+}
+
+float3 ditherBayer(float3 color, const in float2 xy, const int pres) {
+    float d = float(pres);
+    float3 decimated = decimate(color, d);
+    float3 diff = (color - decimated) * d;
+    float3 ditherPattern = float3(ditherBayer(xy));
+    return decimate(color + (step(ditherPattern, diff) / d), d);
+}
+
+float ditherBayer(const in float val, const in float2 xy) { return ditherBayer(float3(val), xy, DITHER_BAYER_PRECISION).r; }
+float3 ditherBayer(const in float3 color, const in float2 xy) {  return ditherBayer(color, xy, DITHER_BAYER_PRECISION); }
+float4 ditherBayer(const in float4 color, const in float2 xy) {  return float4(ditherBayer(color.rgb, xy, DITHER_BAYER_PRECISION), color.a); }
+
+float ditherBayer(const in float val, int pres) { return ditherBayer(float3(val),DITHER_BAKER_COORD, pres).r; }
+float3 ditherBayer(const in float3 color, int pres) { return ditherBayer(color, DITHER_BAKER_COORD, pres); }
+float4 ditherBayer(const in float4 color, int pres) { return float4(ditherBayer(color.rgb, DITHER_BAKER_COORD, pres), color.a); }
+
+float ditherBayer(const in float val) { return ditherBayer(float3(val), DITHER_BAKER_COORD, DITHER_BAYER_PRECISION).r; }
+float3 ditherBayer(const in float3 color) { return ditherBayer(color, DITHER_BAKER_COORD, DITHER_BAYER_PRECISION); }
+float4 ditherBayer(const in float4 color) { return float4(ditherBayer(color.rgb), color.a); }
+// End include: dither/bayer.glsl
+
+float dither(float v) { return DITHER_FNC(v); }
+float3 dither(float3 v) { return DITHER_FNC(v); }
+float4 dither(float4 v) { return DITHER_FNC(v); }

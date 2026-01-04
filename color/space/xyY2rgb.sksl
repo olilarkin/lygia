@@ -1,0 +1,47 @@
+// Included from: xyz2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a XYZ color to linear RGB. From http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: xyz2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// CIE D65
+const float3x3 XYZ2RGB = float3x3(3.2404542, -1.5371385, -0.4985314, -0.9692660, 1.8760108, 0.0415560, 0.0556434, -0.2040259, 1.0572252);
+
+float3 xyz2rgb(const in float3 xyz) { return XYZ2RGB * (xyz * 0.01); }
+float4 xyz2rgb(const in float4 xyz) { return float4(xyz2rgb(xyz.rgb), xyz.a); }
+// End include: xyz2rgb.glsl
+// Included from: xyY2xyz.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts from xyY to XYZ'
+use: <float3|float4> xyY2xyz(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 xyY2xyz(const in float3 xyY) {
+    float Y = xyY.z;
+    float f = 1.0/xyY.y;
+    float x = Y * xyY.x * f;
+    float z = Y * (1.0 - xyY.x - xyY.y) * f;
+    return float3(x, Y, z);
+}
+float4 xyY2xyz(const in float4 xyY) { return float4(xyY2xyz(xyY.xyz), xyY.a); }
+// End include: xyY2xyz.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts from xyY to linear RGB'
+use: <float3|float4> xyY2rgb(<float3|float4> xyY)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 xyY2rgb(const in float3 xyY) { return xyz2rgb(xyY2xyz(xyY));}
+float4 xyY2rgb(const in float4 xyY) { return float4(xyz2rgb(xyY2xyz(xyY.xyz)), xyY.w);}

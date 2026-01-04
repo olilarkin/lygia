@@ -1,0 +1,868 @@
+const float SAMPLER_TYPE = sampler2D;
+const float TOMETALLIC_MIN_REFLECTANCE = 0.04;
+const float MIN_PERCEPTUAL_ROUGHNESS = 0.045;
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float MEDIUMP_FLT_MAX = 65504.0;
+const float SPECULAR_FNC = specularCookTorrance;
+const float DIFFUSE_FNC = diffuseOrenNayar;
+
+// Included from: ../specular.glsl
+// Included from: shadingData/new.glsl
+// Included from: shadingData.glsl
+/*
+contributors:  Shadi El Hajj
+description: Structure to hold shading variables
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+struct ShadingData {
+   float3 V;
+   float3 N;
+   float3 H;
+   float3 L;
+   float3 R;
+
+   float NoV;
+   float NoL;
+   float NoH;
+
+   float roughness;
+   float linearRoughness;
+   float3 diffuseColor;
+   float3 specularColor;
+
+   float3 energyCompensation;
+
+   float3 directDiffuse;
+   float3 directSpecular;
+   float3 indirectDiffuse;
+   float3 indirectSpecular;
+};
+
+// End include: shadingData.glsl
+// Included from: ../material.glsl
+// Included from: material/albedo.glsl
+// Included from: ../../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from gamma to linear color space.
+use: gamma2linear(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gamma2linear(const in float v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float3 gamma2linear(const in float3 v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float4 gamma2linear(const in float4 v) {
+    return float4(gamma2linear(v.rgb), v.a);
+}
+
+// End include: ../../color/space/gamma2linear.glsl
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material BaseColor from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialAlbedo()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 materialAlbedo() {
+    float4 albedo = float4(0.5, 0.5, 0.5, 1.0);
+
+
+    return albedo;
+}
+
+// End include: material/albedo.glsl
+// Included from: material/specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material specular property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - MATERIAL_SPECULARMAP
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialSpecular() {
+    float3 spec = float3(0.04);
+    return spec;
+}
+
+// End include: material/specular.glsl
+// Included from: material/emissive.glsl
+// Already included or not found: ../../color/space/gamma2linear.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material emissive property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialEmissive()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialEmissive() {
+    float3 emission = float3(0.0);
+
+    return emission;
+}
+
+// End include: material/emissive.glsl
+// Included from: material/occlusion.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialOcclusion()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialOcclusion() {
+    float occlusion = 1.0;
+
+    return occlusion;
+}
+
+// End include: material/occlusion.glsl
+
+// Included from: material/normal.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialNormal()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialNormal() {
+    float3 normal = float3(0.0, 0.0, 1.0);
+
+    return normal;
+}
+// End include: material/normal.glsl
+
+// Included from: material/metallic.glsl
+// Included from: ../toMetallic.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert diffuse/specular/glossiness workflow to PBR metallic factor
+use: <float> toMetallic(<float3> diffuse, <float3> specular, <float> maxSpecular)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toMetallic(const in float3 diffuse, const in float3 specular, const in float maxSpecular) {
+    float perceivedDiffuse = sqrt(0.299 * diffuse.r * diffuse.r + 0.587 * diffuse.g * diffuse.g + 0.114 * diffuse.b * diffuse.b);
+    float perceivedSpecular = sqrt(0.299 * specular.r * specular.r + 0.587 * specular.g * specular.g + 0.114 * specular.b * specular.b);
+    if (perceivedSpecular < TOMETALLIC_MIN_REFLECTANCE) {
+        return 0.0;
+    }
+    float a = TOMETALLIC_MIN_REFLECTANCE;
+    float b = perceivedDiffuse * (1.0 - maxSpecular) / (1.0 - TOMETALLIC_MIN_REFLECTANCE) + perceivedSpecular - 2.0 * TOMETALLIC_MIN_REFLECTANCE;
+    float c = TOMETALLIC_MIN_REFLECTANCE - perceivedSpecular;
+    float D = max(b * b - 4.0 * a * c, 0.0);
+    return saturate((-b + sqrt(D)) / (2.0 * a));
+}
+
+float toMetallic(const in float3 diffuse, const in float3 specular) {
+    float maxSpecula = max(max(specular.r, specular.g), specular.b);
+    return toMetallic(diffuse, specular, maxSpecula);
+}
+
+// End include: ../toMetallic.glsl
+// Already included or not found: albedo.glsl
+// Already included or not found: specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material metallic property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+
+float materialMetallic() {
+    float metallic = 0.0;
+
+    float3 diffuse = materialAlbedo().rgb;
+    float3 specular = materialSpecular();
+    metallic = toMetallic(diffuse, specular);
+
+    return metallic;
+}
+
+// End include: material/metallic.glsl
+// Included from: material/roughness.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material roughness property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialRoughness()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialRoughness() {
+    float roughness = 0.05;
+
+    return roughness;
+}
+
+// End include: material/roughness.glsl
+
+// Included from: material/shininess.glsl
+// Included from: ../toShininess.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convertes from PBR roughness/metallic to a shininess factor (typaclly use on diffuse/specular/ambient workflow)
+use: float toShininess(<float> roughness, <float> metallic)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toShininess(const in float roughness, const in float metallic) {
+    float s = .95 - roughness * 0.5;
+    s *= s;
+    s *= s;
+    return s * (80.0 + 160.0 * (1.0-metallic));
+}
+// End include: ../toShininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material shininess property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialShininess()
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialShininess() {
+    float shininess = 15.0;
+
+    return shininess;
+}
+
+// End include: material/shininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Material Structure
+options:
+    - SCENE_BACK_SURFACE
+    - SHADING_MODEL_CLEAR_COAT
+    - MATERIAL_HAS_CLEAR_COAT_NORMAL
+    - SHADING_MODEL_IRIDESCENCE
+    - SHADING_MODEL_SUBSURFACE
+    - SHADING_MODEL_CLOTH
+    - SHADING_MODEL_SPECULAR_GLOSSINESS
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Material {
+    float4    albedo;
+    float3    emissive;
+
+    float3    position;       // world position of the surface
+    float3    normal;         // world normal of the surface
+
+
+    float3    ior;            // Index of Refraction
+
+    float   roughness;
+    float   metallic;
+    float   reflectance;
+    float   ambientOcclusion;   // default 1.0
+
+};
+
+// End include: ../material.glsl
+// Included from: ../reflection.glsl
+// Already included or not found: ../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    This function calculates the reflection vector of a given vector and normal.
+    It also takes into account the roughness of the material.
+    If MATERIAL_ANISOTROPY is defined, it will also take into account the anisotropy direction.
+    If MODEL_VERTEX_TANGENT is defined, it will use the tangentToWorld matrix to calculate the anisotropy direction.
+use: <float3> reflection(<float3> vector, <float3> normal, <float> roughness);
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 reflection(const in float3 _V, const in float3 _N, const in float _roughness) {
+        // Reflect
+
+    return reflect(-_V, _N);
+
+}
+
+// End include: ../reflection.glsl
+// Included from: ../ior/reflectance2f0.glsl
+/*
+contributors: Shadi El Hajj
+description: Compute F0 for perceptual reflectance parameter. From Sébastien Lagarde's paper "Moving Frostbite to PBR".
+use: <float> reflectance2f0(<float> reflectance)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float reflectance2f0(const float reflectance) { return 0.16 * reflectance * reflectance; }
+// End include: ../ior/reflectance2f0.glsl
+// Included from: ../common/perceptual2linearRoughness.glsl
+/*
+contributors: Shadi El Hajj
+description: Classic Disney reparametrisation of roughness from Burley's paper "Physically Based Shading At Disney". Sébastien Lagarde's recommends clamping perceptual roughness to 0.045 in his paper "Moving Frostbite to PBR".
+use: <float> perceptual2linearRoughness(<float> perceptualRoughness)
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+float perceptual2linearRoughness(float perceptualRoughness) {
+    perceptualRoughness = clamp(perceptualRoughness, MIN_PERCEPTUAL_ROUGHNESS, 1.0);
+    return perceptualRoughness * perceptualRoughness;
+}
+
+// End include: ../common/perceptual2linearRoughness.glsl
+
+/*
+contributors:  Shadi El Hajj
+description: ShadingData constructor
+license: MIT License (MIT) Copyright (c) 2024 Shadi EL Hajj
+*/
+
+ShadingData shadingDataNew() {
+   ShadingData shadingData;
+
+   shadingData.V = float3(0.0, 0.0, 0.0);
+   shadingData.N = float3(0.0, 0.0, 0.0);
+   shadingData.H = float3(0.0, 0.0, 0.0);
+   shadingData.L = float3(0.0, 0.0, 0.0);
+   shadingData.R = float3(0.0, 0.0, 0.0);
+
+   shadingData.NoV = 0.0;
+   shadingData.NoL = 0.0;
+   shadingData.NoH = 0.0;
+
+   shadingData.roughness = 0.0;
+   shadingData.linearRoughness = 0.0;
+   shadingData.diffuseColor = float3(0.0, 0.0, 0.0);
+   shadingData.specularColor = float3(0.0, 0.0, 0.0);
+
+   shadingData.energyCompensation = float3(1.0, 1.0, 1.0);
+
+   shadingData.directDiffuse = float3(0.0, 0.0, 0.0);
+   shadingData.directSpecular = float3(0.0, 0.0, 0.0);
+   shadingData.indirectDiffuse = float3(0.0, 0.0, 0.0);
+   shadingData.indirectSpecular = float3(0.0, 0.0, 0.0);
+
+   return shadingData;
+}
+
+void shadingDataNew(Material mat, inout ShadingData shadingData) {
+   float dielectricF0 = reflectance2f0(mat.reflectance);
+   shadingData.N = mat.normal;
+   shadingData.R = reflection(shadingData.V, shadingData.N, mat.roughness);
+   shadingData.NoV = dot(shadingData.N, shadingData.V);
+   shadingData.roughness = max(mat.roughness, MIN_PERCEPTUAL_ROUGHNESS);
+   shadingData.linearRoughness = perceptual2linearRoughness(shadingData.roughness);
+   shadingData.diffuseColor = mat.albedo.rgb * (1.0 - mat.metallic);
+   shadingData.specularColor = mix(float3(dielectricF0, dielectricF0, dielectricF0), mat.albedo.rgb, mat.metallic);
+}
+
+// End include: shadingData/new.glsl
+// Included from: specular/phong.glsl
+// Included from: ../../math/powFast.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: fast approximation to pow()
+use: <float> powFast(<float> x, <float> exp)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float powFast(const in float a, const in float b) { return a / ((1. - b) * a + b); }
+
+// End include: ../../math/powFast.glsl
+// Already included or not found: ../toShininess.glsl
+
+// https://github.com/glslify/glsl-specular-phong
+float specularPhong(const in float3 L, const in float3 N, const in float3 V, const in float shininess) {
+    float3 R = reflect(L, N); // 2.0 * dot(N, L) * N - L;
+    return SPECULAR_POW(max(0.0, dot(R, -V)), shininess);
+}
+
+float specularPhong(ShadingData shadingData) {
+    return specularPhong(shadingData.L, shadingData.N, shadingData.V, shadingData.roughness);
+}
+
+float specularPhongRoughness(ShadingData shadingData) {
+    return specularPhong(shadingData.L, shadingData.N, shadingData.V, toShininess(shadingData.roughness, 0.0));
+}
+
+// End include: specular/phong.glsl
+// Included from: specular/blinnPhong.glsl
+// Already included or not found: ../../math/powFast.glsl
+// Already included or not found: ../toShininess.glsl
+
+// https://github.com/glslify/glsl-specular-blinn-phong
+float specularBlinnPhong(const in float NoH, float shininess) {
+    return SPECULAR_POW(max(0.0, NoH), shininess);
+}
+
+float specularBlinnPhong(ShadingData shadingData) {
+    return specularBlinnPhong(shadingData.NoH, shadingData.roughness);
+}
+
+float specularBlinnPhongRoughness(ShadingData shadingData) {
+    return specularBlinnPhong(shadingData.NoH, toShininess(shadingData.roughness, 0.0));
+}
+
+// End include: specular/blinnPhong.glsl
+// Included from: specular/cookTorrance.glsl
+// Included from: ../common/ggx.glsl
+// Included from: ../../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/const.glsl
+// Included from: ../../math/saturateMediump.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and the medium precision max (65504.0) for floating points
+use: <float|float2|float3|float4> saturateMediump(<float|float2|float3|float4> value)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturateMediump.glsl
+
+// Walter et al. 2007, "Microfacet Models for Refraction through Rough Surfaces"
+
+// This one is not great on mediump. Read next comment
+float GGX(const in float NoH, const in float roughness) {
+    float oneMinusNoHSquared = 1.0 - NoH * NoH;
+    float a = NoH * roughness;
+    float k = roughness / (oneMinusNoHSquared + a * a);
+    float d = k * k * INV_PI;
+    return saturateMediump(d);
+}
+
+float GGX(const in float3 N, const in float3 H, const in float NoH, float roughness) {
+    float oneMinusNoHSquared = 1.0 - NoH * NoH;
+
+    float a = NoH * roughness;
+    float k = roughness / (oneMinusNoHSquared + a * a);
+    float d = k * k * INV_PI;
+    return saturateMediump(d);
+}
+
+float3 importanceSamplingGGX(float2 u, float roughness) {
+    float a2 = roughness * roughness;
+    float phi = 2.0 * PI * u.x;
+    float cosTheta2 = (1.0 - u.y) / (1.0 + (a2 - 1.0) * u.y);
+    float cosTheta = sqrt(cosTheta2);
+    float sinTheta = sqrt(1.0 - cosTheta2);
+    return float3(cos(phi) * sinTheta, sin(phi) * sinTheta, cosTheta);
+}
+
+// End include: ../common/ggx.glsl
+// Included from: ../common/smithGGXCorrelated.glsl
+
+// Already included or not found: ../../math/saturateMediump.glsl
+
+float smithGGXCorrelated(const in float NoV, const in float NoL, const in float roughness) {
+    // Heitz 2014, "Understanding the Masking-Shadowing Function in Microfacet-Based BRDFs"
+    float a2 = roughness * roughness;
+    // TODO: lambdaV can be pre-computed for all the lights, it should be moved out of this function
+    float lambdaV = NoL * sqrt((NoV - a2 * NoV) * NoV + a2);
+    float lambdaL = NoV * sqrt((NoL - a2 * NoL) * NoL + a2);
+    float v = 0.5 / (lambdaV + lambdaL);
+    // a2=0 => v = 1 / 4*NoL*NoV   => min=1/4, max=+inf
+    // a2=1 => v = 1 / 2*(NoL+NoV) => min=1/4, max=+inf
+    // clamp to the maximum value representable in return saturateMediump(v);
+}
+
+float smithGGXCorrelated_Fast(const in float NoV, const in float NoL, const in float roughness) {
+    // Hammon 2017, "PBR Diffuse Lighting for GGX+Smith Microsurfaces"
+    float v = 0.5 / mix(2.0 * NoL * NoV, NoL + NoV, roughness);
+    return saturateMediump(v);
+}
+
+// End include: ../common/smithGGXCorrelated.glsl
+// Already included or not found: ../../math/saturate.glsl
+// Already included or not found: ../../math/saturateMediump.glsl
+// Included from: ../fresnel.glsl
+// Included from: common/schlick.glsl
+// Included from: ../../math/pow5.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: power of 5
+use: <float|float2|float3|float4> pow5(<float|float2|float3|float4> v)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float pow5(const in float v) {
+    float v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float2 pow5(const in float2 v) {
+    float2 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float3 pow5(const in float3 v) {
+    float3 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+float4 pow5(const in float4 v) {
+    float4 v2 = v * v;
+    return v2 * v2 * v;
+}
+
+// End include: ../../math/pow5.glsl
+
+// Schlick 1994, "An Inexpensive BRDF Model for Physically-Based Rendering"
+float3 schlick(const in float3 f0, const in float f90, const in float VoH) {
+    float f = pow5(1.0 - VoH);
+    return f + f0 * (f90 - f);
+}
+
+float3 schlick(const in float3 f0, const in float3 f90, const in float VoH) {
+    return f0 + (f90 - f0) * pow5(1.0 - VoH);
+}
+
+float schlick(const in float f0, const in float f90, const in float VoH) {
+    return f0 + (f90 - f0) * pow5(1.0 - VoH);
+}
+
+// End include: common/schlick.glsl
+
+// Already included or not found: ../math/pow5.glsl
+// Already included or not found: ../math/const.glsl
+// Already included or not found: ../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Resolve fresnel coefficient
+use:
+    - <float|float3> fresnel(const <float|float3> f0, <float> NoV)
+    - <float|float3> fresnel(const <float|float3> f0, <float> NoV, float roughness)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 fresnel(const in float3 f0, float3 normal, float3 view) {
+   return schlick(f0, 1.0, dot(view, normal));
+}
+
+float3 fresnel(const in float3 f0, const in float NoV) {
+    float f90 = saturate(dot(f0, float3(50.0 * 0.33)));
+    return schlick(f0, f90, NoV);
+}
+
+float fresnel(const in float f0, const in float NoV) {
+    return schlick(f0, 1.0, NoV);
+}
+
+// Roughness-adjusted fresnel function to attenuate high speculars at glancing angles
+// Very useful when used with filtered environment maps
+// See https://seblagarde.wordpress.com/2011/08/17/hello-world/
+float3 fresnel(float3 f0, float NoV, float roughness) {
+    return f0 + (max(float3(1.0 - roughness), f0) - f0) * pow5(1.0 - NoV);
+}
+
+// End include: ../fresnel.glsl
+
+float3 specularCookTorrance(const in float3 L, const in float3 N, const in float3 H, const in float NoV, const in float NoL, const in float NoH, const in float linearRoughness, const in float3 specularColor) {
+    float LoH = saturate(dot(L, H));
+
+    float D = GGX(N, H, NoH, linearRoughness);
+
+    float V = smithGGXCorrelated(NoV, NoL,linearRoughness);
+
+    float3 F = fresnel(specularColor, LoH);
+
+    return (D * V) * F;
+}
+
+float3 specularCookTorrance(ShadingData shadingData){
+    return specularCookTorrance(shadingData.L, shadingData.N, shadingData.H, shadingData.NoV, shadingData.NoL, shadingData.NoH, shadingData.linearRoughness, shadingData.specularColor);
+}
+
+// End include: specular/cookTorrance.glsl
+// Included from: specular/gaussian.glsl
+
+// https://github.com/glslify/glsl-specular-gaussian
+float specularGaussian(const in float NoH, const in float roughness) {
+    float theta = acos(NoH);
+    float w = theta / roughness;
+    return exp(-w*w);
+}
+
+float specularGaussian(ShadingData shadingData) {
+    return specularGaussian(shadingData.NoH, shadingData.roughness);
+}
+
+// End include: specular/gaussian.glsl
+// Included from: specular/beckmann.glsl
+// Included from: ../common/beckmann.glsl
+// Already included or not found: ../../math/const.glsl
+
+// https://github.com/glslify/glsl-specular-beckmann
+
+float beckmann(const in float _NoH, const in float roughness) {
+    float NoH = max(_NoH, 0.0001);
+    float cos2Alpha = NoH * NoH;
+    float tan2Alpha = (cos2Alpha - 1.0) / cos2Alpha;
+    float roughness2 = roughness * roughness;
+    float denom = PI * roughness2 * cos2Alpha * cos2Alpha;
+    return exp(tan2Alpha / roughness2) / denom;
+}
+// End include: ../common/beckmann.glsl
+
+float specularBeckmann(ShadingData shadingData) {
+    return beckmann(shadingData.NoH, shadingData.roughness);
+}
+
+// End include: specular/beckmann.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Calculate specular contribution
+use:
+    - specular(<float3> L, <float3> N, <float3> V, <float> roughness[, <float> fresnel])
+    - specular(<float3> L, <float3> N, <float3> V, <float> NoV, <float> NoL, <float> roughness, <float> fresnel)
+options:
+    - SPECULAR_FNC: specularGaussian, specularBeckmann, specularCookTorrance (default), specularPhongRoughness, specularBlinnPhongRoughness (default on mobile)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 specular(ShadingData shadingData) { return float3(1.0, 1.0, 1.0) * SPECULAR_FNC(shadingData); }
+// End include: ../specular.glsl
+// Included from: ../diffuse.glsl
+// Already included or not found: shadingData/new.glsl
+// Included from: diffuse/lambert.glsl
+// Already included or not found: ../../math/const.glsl
+// Already included or not found: ../shadingData/shadingData.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Calculate diffuse contribution using lambert equation
+use:
+    - <float> diffuseLambert(<float3> light, <float3> normal [, <float3> view, <float> roughness])
+    - <float> diffuseLambert(<float3> L, <float3> N, <float3> V, <float> NoV, <float> NoL, <float> roughness)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float diffuseLambertConstant() { return INV_PI; }
+float diffuseLambertConstant(ShadingData shadingData) { return diffuseLambertConstant(); }
+
+float diffuseLambert(const in float3 L, const in float3 N) { return max(0.0, dot(N, L)); }
+float diffuseLambert(ShadingData shadingData) { return max(0.0, shadingData.NoL); }
+// End include: diffuse/lambert.glsl
+// Included from: diffuse/orenNayar.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Calculate diffuse contribution using Oren and Nayar equation https://en.wikipedia.org/wiki/Oren%E2%80%93Nayar_reflectance_model
+use:
+    - <float> diffuseOrenNayar(<float3> light, <float3> normal, <float3> view, <float> roughness)
+    - <float> diffuseOrenNayar(<float3> L, <float3> N, <float3> V, <float> NoV, <float> NoL, <float> roughness)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float diffuseOrenNayar(const in float3 L, const in float3 N, const in float3 V, const in float NoV, const in float NoL, const in float roughness) {
+    float LoV = dot(L, V);
+
+    float s = LoV - NoL * NoV;
+    float t = mix(1.0, max(NoL, NoV), step(0.0, s));
+
+    float sigma2 = roughness * roughness;
+    float A = 1.0 + sigma2 * (1.0 / (sigma2 + 0.13) + 0.5 / (sigma2 + 0.33));
+    float B = 0.45 * sigma2 / (sigma2 + 0.09);
+
+    return max(0.0, NoL) * (A + B * s / t);
+}
+
+float diffuseOrenNayar(ShadingData shadingData) {
+    return diffuseOrenNayar(shadingData.L, shadingData.N, shadingData.V, shadingData.NoV, shadingData.NoL, shadingData.roughness);
+}
+
+// End include: diffuse/orenNayar.glsl
+// Included from: diffuse/burley.glsl
+// Already included or not found: ../common/schlick.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Calculate diffuse contribution using burley equation
+use:
+    - <float> diffuseBurley(<float3> light, <float3> normal [, <float3> view, <float> roughness])
+    - <float> diffuseBurley(<float3> L, <float3> N, <float3> V, <float> NoV, <float> NoL, <float> roughness)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float diffuseBurley(const in float NoV, const in float NoL, const in float LoH, const in float linearRoughness) {
+    // Burley 2012, "Physically-Based Shading at Disney"
+    float f90 = 0.5 + 2.0 * linearRoughness * LoH * LoH;
+    float lightScatter = schlick(1.0, f90, NoL);
+    float viewScatter  = schlick(1.0, f90, NoV);
+    return lightScatter * viewScatter;
+}
+
+float diffuseBurley(ShadingData shadingData) {
+    float LoH = dot(shadingData.L, shadingData.H);
+    return diffuseBurley(shadingData.NoV, shadingData.NoL, LoH, shadingData.linearRoughness);
+}
+
+// End include: diffuse/burley.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Calculate diffuse contribution
+use: lightSpot(<float3> _diffuseColor, <float3> _specularColor, <float3> _N, <float3> _V, <float> _NoV, <float> _f0, out <float3> _diffuse, out <float3> _specular)
+options:
+    - DIFFUSE_FNC: diffuseOrenNayar, diffuseBurley, diffuseLambert (default)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float diffuse(ShadingData shadingData) { return DIFFUSE_FNC(shadingData); }
+// End include: ../diffuse.glsl
+
+/*
+contributors: [Patricio Gonzalez Vivo, Shadi El Hajj]
+description: Calculate directional light
+use: <void> lightDirectionalEvaluate(<LightDirectional> L, <Material> mat, inout <ShadingData> shadingData)
+options:
+    - DIFFUSE_FNC: diffuseOrenNayar, diffuseBurley, diffuseLambert (default)
+    - LIGHT_POSITION: in GlslViewer is u_light
+    - LIGHT_DIRECTION
+    - LIGHT_COLOR: in GlslViewer is u_lightColor
+    - LIGHT_INTENSITY: in GlslViewer is u_lightIntensity
+    - RAYMARCH_SHADOWS: enable raymarched shadows
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+void lightDirectionalEvaluate(LightDirectional L, Material mat, inout ShadingData shadingData) {
+
+    shadingData.L = L.direction;
+    shadingData.H = normalize(L.direction + shadingData.V);
+    shadingData.NoL = saturate(dot(shadingData.N, L.direction));
+    shadingData.NoH = saturate(dot(shadingData.N, shadingData.H));
+
+    float shadow = 1.0;
+
+    float dif  = diffuse(shadingData);
+    float3 spec = specular(shadingData);
+
+    float3 lightContribution = L.color * L.intensity * shadow * shadingData.NoL;
+    shadingData.directDiffuse  += max(float3(0.0, 0.0, 0.0), shadingData.diffuseColor * lightContribution * dif);
+    shadingData.directSpecular += max(float3(0.0, 0.0, 0.0), lightContribution * spec) * shadingData.energyCompensation;
+
+}

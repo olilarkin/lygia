@@ -1,0 +1,251 @@
+// Included from: hsv2rgb.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+// Included from: hue2rgb.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a hue value to a RGB float3 color.'
+use: <float3> hue2rgb(<float> hue)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 hue2rgb(const in float hue) {
+    float R = abs(hue * 6.0 - 3.0) - 1.0;
+    float G = 2.0 - abs(hue * 6.0 - 2.0);
+    float B = 2.0 - abs(hue * 6.0 - 4.0);
+    return saturate(float3(R,G,B));
+}
+// End include: hue2rgb.glsl
+/*
+contributors: Inigo Quiles
+description: |
+    Convert from HSV to linear RGB
+use: <float3|float4> hsv2rgb(<float3|float4> hsv)
+*/
+
+float3 hsv2rgb(const in float3 hsv) { return ((hue2rgb(hsv.x) - 1.0) * hsv.y + 1.0) * hsv.z; }
+float4 hsv2rgb(const in float4 hsv) { return float4(hsv2rgb(hsv.rgb), hsv.a); }
+// End include: hsv2rgb.glsl
+// Included from: rgb2ryb.glsl
+// Included from: ../../math/mmin.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: extend GLSL min function to add more arguments
+use:
+    - min(<float> A, <float> B, <float> C[, <float> D])
+    - min(<float2|float3|float4> A)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float mmin(const float v) { return v; }
+float mmin(in float a, in float b) { return min(a, b); }
+float mmin(in float a, in float b, in float c) { return min(a, min(b, c)); }
+float mmin(in float a, in float b, in float c, in float d) { return min(min(a,b), min(c, d)); }
+
+float mmin(const float2 v) { return min(v.x, v.y); }
+float mmin(const float3 v) { return mmin(v.x, v.y, v.z); }
+float mmin(const float4 v) { return mmin(v.x, v.y, v.z, v.w); }
+
+// End include: ../../math/mmin.glsl
+// Included from: ../../math/mmax.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: extend GLSL Max function to add more arguments
+use:
+    - <float> mmax(<float> A, <float> B, <float> C[, <float> D])
+    - <float2|float3|float4> mmax(<float2|float3|float4> A)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float mmax(in float a, in float b) { return max(a, b); }
+float mmax(in float a, in float b, in float c) { return max(a, max(b, c)); }
+float mmax(in float a, in float b, in float c, in float d) { return max(max(a, b), max(c, d)); }
+float mmax(const float2 v) { return max(v.x, v.y); }
+float mmax(const float3 v) { return mmax(v.x, v.y, v.z); }
+float mmax(const float4 v) { return mmax(v.x, v.y, v.z, v.w); }
+
+// End include: ../../math/mmax.glsl
+// Included from: ../../math/cubicMix.glsl
+// Included from: cubic.glsl
+/*
+contributors: Inigo Quiles
+description: cubic polynomial https://iquilezles.org/articles/smoothsteps/
+use: <float|float2|float3|float4> cubic(<float|float2|float3|float4> value[, <float> in, <float> out]);
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float cubic(const in float v) { return v*v*(3.0-2.0*v); }
+float2  cubic(const in float2 v)  { return v*v*(3.0-2.0*v); }
+float3  cubic(const in float3 v)  { return v*v*(3.0-2.0*v); }
+float4  cubic(const in float4 v)  { return v*v*(3.0-2.0*v); }
+
+float cubic(const in float v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float v2 = v * v;
+    float v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float2 cubic(const in float2 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float2 v2 = v * v;
+    float2 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float3 cubic(const in float3 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float3 v2 = v * v;
+    float3 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+
+float4 cubic(const in float4 v, in float slope0, in float slope1) {
+    float a = slope0 + slope1 - 2.;
+    float b = -2. * slope0 - slope1 + 3.;
+    float c = slope0;
+    float4 v2 = v * v;
+    float4 v3 = v * v2;
+    return a * v3 + b * v2 + c * v;
+}
+// End include: cubic.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: cubic polynomial interpolation between two values
+use: <float|float2|float3|float4> cubicMix(<float|float2|float3|float4> A, <float|float2|float3|float4> B, float t)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+*/
+
+float cubicMix(float A, float B, float t) { return A + (B - A) * cubic(t); }
+float2 cubicMix(float2 A, float2 B, float t) { return A + (B - A) * cubic(t); }
+float2 cubicMix(float2 A, float2 B, float2 t) { return A + (B - A) * cubic(t); }
+float3 cubicMix(float3 A, float3 B, float t) { return A + (B - A) * cubic(t); }
+float3 cubicMix(float3 A, float3 B, float3 t) { return A + (B - A) * cubic(t); }
+float4 cubicMix(float4 A, float4 B, float t) { return A + (B - A) * cubic(t); }
+float4 cubicMix(float4 A, float4 B, float4 t) { return A + (B - A) * cubic(t); }
+// End include: ../../math/cubicMix.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    Converts a color from RGB to RYB color space.
+    Based on http://nishitalab.org/user/UEI/publication/Sugita_IWAIT2015.pdf
+    and https://bahamas10.github.io/ryb/assets/ryb.pdf
+use: <float3|float4> ryb2rgb(<float3|float4> ryb)
+options:
+    - RYB_HOMOGENEOUS: Use a non-homogeneous version of the conversion. Default is the homogeneous version.
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_ryb.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rgb2ryb(float3 rgb) {
+    const float3 rgb000 = float3(1., 1., 1.);       // Black
+    const float3 rgb100 = float3(1., 0., 0.);       // Red
+    const float3 rgb010 = float3(0., 1., .483);     // Green
+    const float3 rgb110 = float3(0., 1., 0.);       // Yellow
+    const float3 rgb001 = float3(0., 0., 1.);       // Blue
+    const float3 rgb101 = float3(.309, 0., .469);   // Magenta
+    const float3 rgb011 = float3(0., .053, .210);   // Turquoise
+    const float3 rgb111 = float3(0., 0., 0.);       // White
+    return RYB_LERP(RYB_LERP(
+        RYB_LERP(rgb000, rgb001, rgb.z),
+        RYB_LERP(rgb010, rgb011, rgb.z),
+        rgb.y), RYB_LERP(
+        RYB_LERP(rgb100, rgb101, rgb.z),
+        RYB_LERP(rgb110, rgb111, rgb.z),
+        rgb.y), rgb.x);
+}
+
+float4 rgb2ryb(float4 rgb) { return float4(rgb2ryb(rgb.rgb), rgb.a); }
+
+// End include: rgb2ryb.glsl
+// Included from: ryb2rgb.glsl
+// Already included or not found: ../../math/mmin.glsl
+// Already included or not found: ../../math/mmax.glsl
+// Already included or not found: ../../math/cubicMix.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from RYB to RGB color space. Based on http://nishitalab.org/user/UEI/publication/Sugita_IWAIT2015.pdf http://vis.computer.org/vis2004/DVD/infovis/papers/gossett.pdf
+use: <float3|float4> ryb2rgb(<float3|float4> ryb)
+options:
+    - RYB_FAST: Use a non-homogeneous version of the conversion. Default is the homogeneous version.
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_ryb.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 ryb2rgb(float3 ryb) {
+    const float3 ryb000 = float3(1., 1., 1.);       // white
+    const float3 ryb100 = float3(1., 0., 0.);       // Red
+    const float3 ryb010 = float3(1., 1., 0.);       // Yellow
+    const float3 ryb110 = float3(1., .5, 0.);       // Orange
+    const float3 ryb001 = float3(.163, .373, .6);   // blue
+    const float3 ryb101 = float3(.5, 0., .5);       // Purple
+    const float3 ryb011 = float3(0., .66, .2);      // Green
+    const float3 ryb111 = float3(0., 0., 0.);       // Black
+    return RYB_LERP(RYB_LERP(
+        RYB_LERP(ryb000, ryb001, ryb.z),
+        RYB_LERP(ryb010, ryb011, ryb.z),
+        ryb.y), RYB_LERP(
+        RYB_LERP(ryb100, ryb101, ryb.z),
+        RYB_LERP(ryb110, ryb111, ryb.z),
+        ryb.y), ryb.x);
+}
+
+float4 ryb2rgb(float4 ryb) { return float4(ryb2rgb(ryb.rgb), ryb.a); }
+
+// End include: ryb2rgb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from HSV to RYB color space
+use: <float3> hsv2ryb(<float3> hsv)
+options:
+    HSV2RYB_FAST: if this is defined, the function will use the CMY bias version of the HSV2RGB function
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/color_ryb.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 hsv2ryb( in float3 v ) {
+    float3 rgb = hsv2rgb(v);
+
+    return ryb2rgb(rgb) - saturate(1.-v.z);
+
+}

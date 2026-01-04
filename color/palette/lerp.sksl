@@ -1,0 +1,83 @@
+const float SRGB_EPSILON = 1e-10;
+
+// Included from: ../space/srgb2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'sRGB to linear RGB conversion.'
+use: <float|float3\float4> srgb2rgb(<float|float3|float4> srgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// 1.0 / 12.92 = 0.0773993808
+// 1.0 / (1.0 + 0.055) = 0.947867298578199
+float srgb2rgb(const in float v) {   return (v < 0.04045) ? v * 0.0773993808 : pow((v + 0.055) * 0.947867298578199, 2.4); }
+float3 srgb2rgb(const in float3 srgb) {  return float3(   srgb2rgb(srgb.r + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.g + SRGB_EPSILON),
+                                                    srgb2rgb(srgb.b + SRGB_EPSILON)); }
+float4 srgb2rgb(const in float4 srgb) {  return float4(   srgb2rgb(srgb.rgb), srgb.a); }
+
+// End include: ../space/srgb2rgb.glsl
+// Included from: ../space/rgb2srgb.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a linear RGB color to sRGB.
+use: <float|float3\float4> rgb2srgb(<float|float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2srgb(const in float c) {   return (c < 0.0031308) ? c * 12.92 : 1.055 * pow(c, 0.4166666666666667) - 0.055; }
+float3  rgb2srgb(const in float3 rgb) {  return saturate(float3(  rgb2srgb(rgb.r - SRGB_EPSILON),
+                                                            rgb2srgb(rgb.g - SRGB_EPSILON),
+                                                            rgb2srgb(rgb.b - SRGB_EPSILON))); }
+float4  rgb2srgb(const in float4 rgb) {  return float4(rgb2srgb(rgb.rgb), rgb.a); }
+
+// End include: ../space/rgb2srgb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: linear interpolation between colors in a palette
+options:
+    - PALETTE_LERP_SIZE: number of colors in the palette
+    - PALETTE_LERP_MIX_FNC: mix function to use (default is mix)
+    - PALETTE_LERP_SRGB: if defined, the palette is in sRGB space
+examples:
+    - /shaders/color_palette_lerp.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 paletteLerp_get(float3 a[PALETTE_LERP_SIZE], int index){
+    index = int(mod(float(index), float(PALETTE_LERP_SIZE)));
+
+    return a[index];
+}
+
+float3 paletteLerp(float3 a[PALETTE_LERP_SIZE], float t){
+    float size = float(PALETTE_LERP_SIZE) - 1.0;
+    float index = t * size;
+    float index1 = floor(min(index + 1.0, size));
+    float3 result = PALETTE_LERP_MIX_FNC( paletteLerp_get(a, int(index1)),
+                                        paletteLerp_get(a, int(index)),
+                                        index1 - index);
+
+    return result;
+}

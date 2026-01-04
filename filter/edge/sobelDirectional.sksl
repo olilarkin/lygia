@@ -1,0 +1,69 @@
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../../sample/clamp2edge.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: fakes a clamp to edge texture
+use: <float4> sampleClamp2edge(<SAMPLER_TYPE> tex, <float2> st [, <float2> texResolution]);
+options:
+    - SAMPLER_FNC(TEX, UV)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float2 texResolution) {
+    float2 pixel = 1.0/texResolution;
+    return SAMPLER_FNC( tex, clamp(st, pixel, 1.0-pixel) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st) {
+    return SAMPLER_FNC( tex, clamp(st, float2(0.01), float2(0.99) ) );
+}
+
+float4 sampleClamp2edge(SAMPLER_TYPE tex, float2 st, float edge) {
+    return SAMPLER_FNC( tex, clamp(st, float2(edge), float2(1.0 - edge) ) );
+}
+// End include: ../../sample/clamp2edge.glsl
+
+/*
+contributors: Brad Larson
+description: Adapted version of directional Sobel edge detection from https://github.com/BradLarson/GPUImage2
+use: edgeSobel_directional(<SAMPLER_TYPE> texture, <float2> st, <float2> pixels_scale)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - EDGESOBELDIRECTIONAL_SAMPLER_FNC: Function used to sample the input texture, defaults to sample(tex,TEX, UV).r
+examples:
+    - /shaders/filter_edge2D.frag
+*/
+
+float3 edgeSobelDirectional(in SAMPLER_TYPE tex, in float2 st, in float2 offset) {
+    // get samples around pixel
+    float tleft = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + float2(-offset.x, offset.y));
+    float left = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + float2(-offset.x, 0.));
+    float bleft = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + float2(-offset.x, -offset.y));
+    float top = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + float2(0., offset.y));
+    float bottom = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + float2(0., -offset.y));
+    float tright = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + offset);
+    float right = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + float2(offset.x, 0.));
+    float bright = EDGESOBELDIRECTIONAL_SAMPLER_FNC(tex, st + float2(offset.x, -offset.y));
+    float2 gradientDirection = float2(0.);
+    gradientDirection.x = -bleft - 2. * left - tleft + bright + 2. * right + tright;
+    gradientDirection.y = -tleft - 2. * top - tright + bleft + 2. * bottom + bright;
+    float gradientMagnitude = length(gradientDirection);
+    float2 normalizedDirection = normalize(gradientDirection);
+    normalizedDirection = sign(normalizedDirection) * floor(abs(normalizedDirection) + .617316); // Offset by 1-sin(pi/8) to set to 0 if near axis, 1 if away
+    normalizedDirection = (normalizedDirection + 1.) * .5; // Place -1.0 - 1.0 within 0 - 1.0
+    return float3(gradientMagnitude, normalizedDirection.x, normalizedDirection.y);
+}

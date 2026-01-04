@@ -1,0 +1,617 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+
+/*
+description: Include all available easing animations
+*/
+
+// Included from: easing/back.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Back easing. From https://github.com/stackgl/glsl-easings
+use: back<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: backIn.glsl
+// Included from: ../../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Back in easing. From https://github.com/stackgl/glsl-easings
+use: backIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float backIn(in float t) { return pow(t, 3.) - t * sin(t * PI); }
+// End include: backIn.glsl
+// Included from: backOut.glsl
+// Already included or not found: backIn.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Back out easing. From https://github.com/stackgl/glsl-easings
+use: backOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float backOut(in float t) { return 1. - backIn(1. - t); }
+// End include: backOut.glsl
+// Included from: backInOut.glsl
+// Already included or not found: backIn.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Back in/out easing. From https://github.com/stackgl/glsl-easings
+use: backInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float backInOut(in float t) {
+    float f = t < .5
+        ? 2.0 * t
+        : 1.0 - (2.0 * t - 1.0);
+
+    float g = backIn(f);
+
+    return t < 0.5
+        ? 0.5 * g
+        : 0.5 * (1.0 - g) + 0.5;
+}
+
+// End include: backInOut.glsl
+// End include: easing/back.glsl
+// Included from: easing/bounce.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Bounce easing. From https://github.com/stackgl/glsl-easings
+use:
+    - <float> bounceIn(<float> x)
+    - <float> bounceOut(<float> x)
+    - <float> bounceInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/animation/e_EasingBounce.frag
+*/
+
+// Included from: bounceOut.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Bounce out easing. From https://github.com/stackgl/glsl-easings
+use: <float> bounceOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/animation/e_EasingBounce.frag
+*/
+
+float bounceOut(in float t) {
+    const float a = 4.0 / 11.0;
+    const float b = 8.0 / 11.0;
+    const float c = 9.0 / 10.0;
+
+    const float ca = 4356.0 / 361.0;
+    const float cb = 35442.0 / 1805.0;
+    const float cc = 16061.0 / 1805.0;
+
+    float t2 = t * t;
+
+    return t < a
+        ? 7.5625 * t2
+        : t < b
+            ? 9.075 * t2 - 9.9 * t + 3.4
+            : t < c
+                ? ca * t2 - cb * t + cc
+                : 10.8 * t * t - 20.52 * t + 10.72;
+}
+// End include: bounceOut.glsl
+// Included from: bounceIn.glsl
+// Already included or not found: bounceOut.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Bounce in easing. From https://github.com/stackgl/glsl-easings
+use: <float> bounceIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/animation/e_EasingBounce.frag
+*/
+
+float bounceIn(in float t) { return 1.0 - bounceOut(1.0 - t); }
+
+// End include: bounceIn.glsl
+// Included from: bounceInOut.glsl
+// Already included or not found: bounceOut.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Bounce in/out easing. From https://github.com/stackgl/glsl-easings
+use: <float> bounceInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/animation/e_EasingBounce.frag
+*/
+
+float bounceInOut(in float t) {
+    return t < 0.5
+        ? 0.5 * (1.0 - bounceOut(1.0 - t * 2.0))
+        : 0.5 * bounceOut(t * 2.0 - 1.0) + 0.5;
+}
+// End include: bounceInOut.glsl
+// End include: easing/bounce.glsl
+// Included from: easing/circular.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Circular easing. From https://github.com/stackgl/glsl-easings
+use: circular<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: circularIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Circular in easing. From https://github.com/stackgl/glsl-easings
+use: circularIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float circularIn(in float t) { return 1.0 - sqrt(1.0 - t * t); }
+// End include: circularIn.glsl
+// Included from: circularOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Circular out easing. From https://github.com/stackgl/glsl-easings
+use: circularOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float circularOut(in float t) { return sqrt((2.0 - t) * t); }
+// End include: circularOut.glsl
+// Included from: circularInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Circular in/out easing. From https://github.com/stackgl/glsl-easings
+use: circularInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float circularInOut(in float t) {
+    return t < 0.5
+        ? 0.5 * (1.0 - sqrt(1.0 - 4.0 * t * t))
+        : 0.5 * (sqrt((3.0 - 2.0 * t) * (2.0 * t - 1.0)) + 1.0);
+}
+
+// End include: circularInOut.glsl
+// End include: easing/circular.glsl
+// Included from: easing/cubic.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Cubic easing. From https://github.com/stackgl/glsl-easings
+use: cubic<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: cubicIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Cubic in easing. From https://github.com/stackgl/glsl-easings
+use: cubicIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float cubicIn(in float t) { return t * t * t; }
+// End include: cubicIn.glsl
+// Included from: cubicOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Cubic out easing. From https://github.com/stackgl/glsl-easings
+use: cubicOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float cubicOut(in float t) {
+    float f = t - 1.0;
+    return f * f * f + 1.0;
+}
+
+// End include: cubicOut.glsl
+// Included from: cubicInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Cubic in/out easing. From https://github.com/stackgl/glsl-easings
+use: cubicInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float cubicInOut(in float t) {
+    return t < 0.5
+      ? 4.0 * t * t * t
+      : 0.5 * pow(2.0 * t - 2.0, 3.0) + 1.0;
+}
+
+// End include: cubicInOut.glsl
+// End include: easing/cubic.glsl
+// Included from: easing/elastic.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Elastic easing. From https://github.com/stackgl/glsl-easings
+use: elastic<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: elasticIn.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Elastic in easing. From https://github.com/stackgl/glsl-easings
+use: elasticIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float elasticIn(in float t) { return sin(13.0 * t * HALF_PI) * pow(2.0, 10.0 * (t - 1.0)); }
+// End include: elasticIn.glsl
+// Included from: elasticOut.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Elastic out easing. From https://github.com/stackgl/glsl-easings
+use: elasticOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float elasticOut(in float t) { return sin(-13.0 * (t + 1.0) * HALF_PI) * pow(2.0, -10.0 * t) + 1.0; }
+
+// End include: elasticOut.glsl
+// Included from: elasticInOut.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Elastic in/out easing. From https://github.com/stackgl/glsl-easings
+use: elasticInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float elasticInOut(in float t) {
+    return t < 0.5
+        ? 0.5 * sin(+13.0 * HALF_PI * 2.0 * t) * pow(2.0, 10.0 * (2.0 * t - 1.0))
+        : 0.5 * sin(-13.0 * HALF_PI * ((2.0 * t - 1.0) + 1.0)) * pow(2.0, -10.0 * (2.0 * t - 1.0)) + 1.0;
+}
+
+// End include: elasticInOut.glsl
+// End include: easing/elastic.glsl
+// Included from: easing/exponential.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential easing. From https://github.com/stackgl/glsl-easings
+use: exponential<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: exponentialIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential in easing. From https://github.com/stackgl/glsl-easings
+use: exponentialIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float exponentialIn(in float t) { return t == 0.0 ? t : pow(2.0, 10.0 * (t - 1.0)); }
+// End include: exponentialIn.glsl
+// Included from: exponentialOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential out easing. From https://github.com/stackgl/glsl-easings
+use: exponentialOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float exponentialOut(in float t) { return t == 1.0 ? t : 1.0 - pow(2.0, -10.0 * t); }
+// End include: exponentialOut.glsl
+// Included from: exponentialInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Exponential in/out easing. From https://github.com/stackgl/glsl-easings
+use: exponentialInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float exponentialInOut(in float t) {
+    return t == 0.0 || t == 1.0
+        ? t
+        : t < 0.5
+            ? +0.5 * pow(2.0, (20.0 * t) - 10.0)
+            : -0.5 * pow(2.0, 10.0 - (t * 20.0)) + 1.0;
+}
+// End include: exponentialInOut.glsl
+// End include: easing/exponential.glsl
+// Included from: easing/linear.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linear(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: linearIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linearIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float linearIn(in float t) { return t; }
+
+// End include: linearIn.glsl
+// Included from: linearOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linearOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float linearOut(in float t) { return t; }
+
+// End include: linearOut.glsl
+// Included from: linearInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Linear easing. From https://github.com/stackgl/glsl-easings
+use: linearInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float linearInOut(in float t) { return t; }
+
+// End include: linearInOut.glsl
+// End include: easing/linear.glsl
+// Included from: easing/quadratic.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quadrtic easing. From https://github.com/stackgl/glsl-easings
+use: quadratic<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: quadraticIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quadrtic in easing. From https://github.com/stackgl/glsl-easings
+use: quadraticIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quadraticIn(in float t) { return t * t; }
+
+// End include: quadraticIn.glsl
+// Included from: quadraticOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quadrtic out easing. From https://github.com/stackgl/glsl-easings
+use: quadraticOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quadraticOut(in float t) { return -t * (t - 2.0); }
+// End include: quadraticOut.glsl
+// Included from: quadraticInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quadrtic in/out easing. From https://github.com/stackgl/glsl-easings
+use: quadraticInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quadraticInOut(in float t) {
+    float p = 2.0 * t * t;
+    return t < 0.5 ? p : -p + (4.0 * t) - 1.0;
+}
+
+// End include: quadraticInOut.glsl
+// End include: easing/quadratic.glsl
+// Included from: easing/quartic.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic easing. From https://github.com/stackgl/glsl-easings
+use: quartic<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: quarticIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic in easing. From https://github.com/stackgl/glsl-easings
+use: quarticIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quarticIn(in float t) { return pow(t, 4.0); }
+// End include: quarticIn.glsl
+// Included from: quarticOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic out easing. From https://github.com/stackgl/glsl-easings
+use: quarticOut<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quarticOut(in float t) {
+    float it = t - 1.0;
+    return it * it * it * (1.0 - t) + 1.0;
+}
+// End include: quarticOut.glsl
+// Included from: quarticInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quartic in/out easing. From https://github.com/stackgl/glsl-easings
+use: quarticInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quarticInOut(in float t) {
+    return t < 0.5
+      ? +8.0 * pow(t, 4.0)
+      : -8.0 * pow(t - 1.0, 4.0) + 1.0;
+}
+// End include: quarticInOut.glsl
+// End include: easing/quartic.glsl
+// Included from: easing/quintic.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quintic easing. From https://github.com/stackgl/glsl-easings
+use: quintic<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: quinticIn.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: quintic in easing. From https://github.com/stackgl/glsl-easings
+use: quinticIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quinticIn(in float t) { return pow(t, 5.0); }
+
+// End include: quinticIn.glsl
+// Included from: quinticOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quintic out easing. From https://github.com/stackgl/glsl-easings
+use: quinticOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quinticOut(in float t) { return 1.0 - (pow(t - 1.0, 5.0)); }
+// End include: quinticOut.glsl
+// Included from: quinticInOut.glsl
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Quintic in/out easing. From https://github.com/stackgl/glsl-easings
+use: quinticInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float quinticInOut(in float t) {
+    return t < 0.5
+        ? +16.0 * pow(t, 5.0)
+        : -0.5 * pow(2.0 * t - 2.0, 5.0) + 1.0;
+}
+
+// End include: quinticInOut.glsl
+
+// End include: easing/quintic.glsl
+// Included from: easing/sine.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Sine easing. From https://github.com/stackgl/glsl-easings
+use: sine<In|Out|InOut>(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+// Included from: sineIn.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Sine in easing. From https://github.com/stackgl/glsl-easings
+use: sineIn(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float sineIn(in float t) { return sin((t - 1.0) * HALF_PI) + 1.0; }
+// End include: sineIn.glsl
+// Included from: sineOut.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Sine out easing. From https://github.com/stackgl/glsl-easings
+use: sineOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float sineOut(in float t) { return sin(t * HALF_PI); }
+// End include: sineOut.glsl
+// Included from: sineInOut.glsl
+// Already included or not found: ../../math/const.glsl
+
+/*
+contributors: Hugh Kennedy (https://github.com/hughsk)
+description: Sine in/out easing. From https://github.com/stackgl/glsl-easings
+use: sineInOut(<float> x)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/animation_easing.frag
+*/
+
+float sineInOut(in float t) { return -0.5 * (cos(PI * t) - 1.0); }
+
+// End include: sineInOut.glsl
+
+// End include: easing/sine.glsl

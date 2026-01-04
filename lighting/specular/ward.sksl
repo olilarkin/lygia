@@ -1,0 +1,21 @@
+// https://github.com/glslify/glsl-specular-ward
+float specularWard(const in float3 L, const in float3 N, const in float3 V, const in float3 fiber, const in float shinyParallel, const in float shinyPerpendicular) {
+    float NdotL = dot(N, L);
+    float NdotR = dot(N, V);
+    float3 fiberParallel = normalize(fiber);
+    float3 fiberPerpendicular = normalize(cross(N, fiber));
+
+    if (NdotL < 0.0 || NdotR < 0.0)
+        return 0.0;
+
+    float3 H = normalize(L + V);
+
+    float NdotH = dot(N, H);
+    float XdotH = dot(fiberParallel, H);
+    float YdotH = dot(fiberPerpendicular, H);
+
+    float coeff = sqrt(NdotL/NdotR) / (12.5663706144 * shinyParallel * shinyPerpendicular);
+    float theta = (pow(XdotH/shinyParallel, 2.0) + pow(YdotH/shinyPerpendicular, 2.0)) / (1.0 + NdotH);
+
+    return coeff * exp(-2.0 * theta);
+}

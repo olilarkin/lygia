@@ -1,0 +1,43 @@
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: sample derivatives
+use: sampleDerivative(<SAMPLER_TYPE> tex, <float2> st)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (tex2D(...) or texture(...))
+    - USE_DERIVATIVES
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 sampleDerivative(in SAMPLER_TYPE tex, in float2 st, float2 pixel) {
+    float p = SAMPLERDERIVATIVE_FNC(tex, st);
+
+    float center      = SAMPLERDERIVATIVE_FNC(tex, st);
+    float topLeft     = SAMPLERDERIVATIVE_FNC(tex, st - pixel);
+    float left        = SAMPLERDERIVATIVE_FNC(tex, st - float2(pixel.x, .0));
+    float bottomLeft  = SAMPLERDERIVATIVE_FNC(tex, st + float2(-pixel.x, pixel.y));
+    float top         = SAMPLERDERIVATIVE_FNC(tex, st - float2(.0, pixel.y));
+    float bottom      = SAMPLERDERIVATIVE_FNC(tex, st + float2(.0, pixel.y));
+    float topRight    = SAMPLERDERIVATIVE_FNC(tex, st + float2(pixel.x, -pixel.y));
+    float right       = SAMPLERDERIVATIVE_FNC(tex, st + float2(pixel.x, .0));
+    float bottomRight = SAMPLERDERIVATIVE_FNC(tex, st + pixel);
+
+    float dX = topRight + 2. * right + bottomRight - topLeft - 2. * left - bottomLeft;
+    float dY = bottomLeft + 2. * bottom + bottomRight - topLeft - 2. * top - topRight;
+
+    return float2(dX, dY);
+}

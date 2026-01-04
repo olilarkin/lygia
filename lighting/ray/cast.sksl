@@ -1,0 +1,27 @@
+// Included from: ../ray.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Ray Structure
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Ray {
+    float3 origin;
+    float3 direction;
+};
+// End include: ../ray.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Cast ray by specific distance
+use: <float3> rayCast(<Ray> ray, <float> dist)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 rayCast(Ray ray, float dist) {
+    return ray.origin + ray.direction * dist;
+}

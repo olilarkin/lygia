@@ -1,0 +1,61 @@
+const float SRGB_EPSILON = 1e-10;
+
+// Included from: xyz2rgb.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a XYZ color to linear RGB. From http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: xyz2rgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// CIE D65
+const float3x3 XYZ2RGB = float3x3(3.2404542, -1.5371385, -0.4985314, -0.9692660, 1.8760108, 0.0415560, 0.0556434, -0.2040259, 1.0572252);
+
+float3 xyz2rgb(const in float3 xyz) { return XYZ2RGB * (xyz * 0.01); }
+float4 xyz2rgb(const in float4 xyz) { return float4(xyz2rgb(xyz.rgb), xyz.a); }
+// End include: xyz2rgb.glsl
+// Included from: rgb2srgb.glsl
+// Included from: ../../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Converts a linear RGB color to sRGB.
+use: <float|float3\float4> rgb2srgb(<float|float3|float4> rgb)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rgb2srgb(const in float c) {   return (c < 0.0031308) ? c * 12.92 : 1.055 * pow(c, 0.4166666666666667) - 0.055; }
+float3  rgb2srgb(const in float3 rgb) {  return saturate(float3(  rgb2srgb(rgb.r - SRGB_EPSILON),
+                                                            rgb2srgb(rgb.g - SRGB_EPSILON),
+                                                            rgb2srgb(rgb.b - SRGB_EPSILON))); }
+float4  rgb2srgb(const in float4 rgb) {  return float4(rgb2srgb(rgb.rgb), rgb.a); }
+
+// End include: rgb2srgb.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Converts a XYZ color to sRGB. From http://www.brucelindbloom.com/index.html?Eqn_RGB_XYZ_Matrix.html'
+use: xyz2srgb(<float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 xyz2srgb(const in float3 xyz) { return rgb2srgb(xyz2rgb(xyz)); }
+float4 xyz2srgb(const in float4 xyz) { return float4(xyz2srgb(xyz.rgb), xyz.a); }

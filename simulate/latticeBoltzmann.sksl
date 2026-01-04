@@ -1,0 +1,83 @@
+const float SAMPLER_TYPE = sampler2D;
+
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+original_author: Patricio Gonzalez Vivo
+description: |
+    Stable fluid simulation inspired on Lattice Boltzmann method described in https://wyattflanders.com/MeAndMyNeighborhood.pdf
+    Where the reading texture is structure as follow
+        XY is the ordered energy that (moves the bubble)
+        B disordered energy that evaporates
+        W internal mass (follow the bubble)
+
+use: <float2> LATTICEBOLTZMANN(<SAMPLER_TYPE> tex, <float2> st, <float2> pixel, <float2> force)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - LATTICEBOLTZMANN_SAMPLER_FNC: sampler function
+*/
+
+// Rule 1: All My energy moves with me
+//  I should find My Energy not where it is, but where it was.
+float4 latticeBoltzmannPrevPosSampler(sampler2D tex, float2 st, float2 pixel) {
+    float2 offset = LATTICEBOLTZMANN_SAMPLER_FNC(tex, st).xy;
+    return LATTICEBOLTZMANN_SAMPLER_FNC(tex, st - offset * pixel);
+}
+
+float4 latticeBoltzmann(sampler2D tex, float2 st, float2 pixel) {
+    float4 d = latticeBoltzmannPrevPosSampler(tex, st, pixel);
+
+    // Neighbors
+    float4 pX   = latticeBoltzmannPrevPosSampler(tex, st + float2(pixel.x,0.0), pixel);
+    float4 pY   = latticeBoltzmannPrevPosSampler(tex, st + float2(0.0,pixel.y), pixel);
+    float4 nX   = latticeBoltzmannPrevPosSampler(tex, st - float2(pixel.x,0.0), pixel);
+    float4 nY   = latticeBoltzmannPrevPosSampler(tex, st - float2(0.0,pixel.y), pixel);
+
+    // Rule 2: Disordered diffuses completely.
+    //  All of my disordered Energy B comes from my neighborhood.
+    //  Exchange disorder symmetrically in all direction
+    d.b = (pX.b + pY.b + nX.b + nY.b) * 0.25;
+
+    // Rule 3: Order in the disordered data creates Order (XY)
+    //  The change in volatile Energy B across me will push Me in that direction.
+    d.xy += float2(nX.b - pX.b, nY.b - pY.b) * 0.25;
+
+    // Rule 4: Disorder in the ordered data creates Disorder (B)
+    //  The disorder in the order around Me, enters Me as disorder
+    d.b += (nX.x - pX.x + nY.y - pY.y) * 0.25;
+
+    // Mass concervation:
+    d.w += (nX.x * nX.w - pX.x * pX.w + nY.y * nY.w - pY.y * pY.w) * 0.25;
+
+    return d;
+}
+
+float4 latticeBoltzmann(sampler2D tex, float2 st, float2 pixel, float2 force) {
+    float4 d = latticeBoltzmann(tex, st, pixel);
+    d.xy += force * saturate(d.w) * pixel;
+    // d.xy = clamp(d.xy, -0.9999, 0.9999);
+    // d.zw = clamp(d.zw, 0.0001, 0.9999);
+    return d;
+}

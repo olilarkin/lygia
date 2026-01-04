@@ -1,0 +1,89 @@
+const float DITHER_SHIFT_COORD = sk_FragCoord.xy;
+const float DITHER_SHIFT_PRECISION = 256;
+
+// Included from: ../../math/decimate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: decimate a value with an specific precision
+use: <float|float2|float3|float4> decimate(<float|float2|float3|float4> value, <float|float2|float3|float4> precision)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float decimate(float v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float p){ return floor(v*p)/p; }
+float2 decimate(float2 v, float2 p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float p){ return floor(v*p)/p; }
+float3 decimate(float3 v, float3 p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float p){ return floor(v*p)/p; }
+float4 decimate(float4 v, float4 p){ return floor(v*p)/p; }
+// End include: ../../math/decimate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Vlachos 2016, "Advanced VR Rendering" http://alex.vlachos.com/graphics/Alex_Vlachos_Advanced_VR_Rendering_GDC2015.pdfs'
+use: <float4|float3|float> ditherShift(<float4|float3|float> value, <float> time)
+options:
+    - DITHER_SHIFT_TIME
+    - DITHER_SHIFT_CHROMATIC
+examples:
+    - /shaders/color_dither.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float ditherShift(const in float b, const in float2 st, const int pres) {
+    //Bit-depth of display. Normally 8 but some LCD monitors are 7 or even 6-bit.
+    float dither_bit = 8.0;
+
+    //Calculate grid position
+    float grid_position = fract( dot( st - float2(0.5,0.5) , float2(1.0/16.0,10.0/36.0) + 0.25 ) );
+
+    //Calculate how big the shift should be
+    float dither_shift = (0.25) * (1.0 / (pow(2.0,dither_bit) - 1.0));
+
+    //modify shift according to grid position.
+    dither_shift = mix(2.0 * dither_shift, -2.0 * dither_shift, grid_position); //shift according to grid position.
+
+    //shift the color by dither_shift
+    return b + 0.5/255.0 + dither_shift;
+}
+
+float3 ditherShift(const in float3 color, const in float2 st, const int pres) {
+    //Bit-depth of display. Normally 8 but some LCD monitors are 7 or even 6-bit.
+    float dither_bit = 8.0;
+
+    // Calculate grid position
+    float grid_position = fract( dot( st - float2(0.5,0.5) , float2(1.0/16.0,10.0/36.0) + 0.25 ) );
+
+    //Calculate how big the shift should be
+    float dither_shift = (0.25) * (1.0 / (pow(2.0,dither_bit) - 1.0));
+
+    //Shift the individual colors differently, thus making it even harder to see the dithering pattern
+    float3 ditherPattern = float3(dither_shift);
+
+    //modify shift according to grid position.
+    ditherPattern = mix(2.0 * ditherPattern, -2.0 * ditherPattern, grid_position); //shift according to grid position.
+
+    //shift the color by dither_shift
+
+    float d = float(pres);
+    float h = 0.5/d;
+    return decimate(color + h + ditherPattern, d);
+}
+
+float ditherShift(const in float value, const in float2 xy) {  return ditherShift(value, xy, DITHER_SHIFT_PRECISION); }
+float3 ditherShift(const in float3 color, const in float2 xy) {  return ditherShift(color, xy, DITHER_SHIFT_PRECISION); }
+float4 ditherShift(const in float4 color, const in float2 xy) {  return float4(ditherShift(color.rgb, xy, DITHER_SHIFT_PRECISION), color.a); }
+
+float ditherShift(const in float val, int pres) { return ditherShift(float3(val),DITHER_SHIFT_COORD, pres).r; }
+float3 ditherShift(const in float3 color, int pres) { return ditherShift(color, DITHER_SHIFT_COORD, pres); }
+float4 ditherShift(const in float4 color, int pres) { return float4(ditherShift(color.rgb, DITHER_SHIFT_COORD, pres), color.a); }
+
+float ditherShift(const in float val) { return ditherShift(float3(val), DITHER_SHIFT_COORD, DITHER_SHIFT_PRECISION).r; }
+float3 ditherShift(const in float3 color) { return ditherShift(color, DITHER_SHIFT_COORD, DITHER_SHIFT_PRECISION); }
+float4 ditherShift(const in float4 color) { return float4(ditherShift(color.rgb), color.a); }

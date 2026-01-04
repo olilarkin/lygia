@@ -1,0 +1,140 @@
+// Included from: triangle.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: This file contains the definition of the Triangle struct
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Triangle {
+    float3 a, b, c;
+};
+// End include: triangle.glsl
+// Included from: barycentric.glsl
+// Already included or not found: triangle.glsl
+// Included from: area.glsl
+// Already included or not found: triangle.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns the area of a triangle
+use: <float> area(<Triangle> tri)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float area(Triangle _tri) { return length( cross( _tri.b - _tri.a, _tri.c - _tri.a) ) * 0.5; }
+// End include: area.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns the barycentric coordinates of a point or triangle
+use: <float3> barycentric(<Triangle> tri [, <float3> pos])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 barycentric(float3 _a, float3 _b, float3 _c ) {
+    /* Derived from the book "Real-Time Collision Detection"
+     * by Christer Ericson published by Morgan Kaufmann in 2005 */
+    float daa = dot(_a, _a);
+    float dab = dot(_a, _b);
+    float dbb = dot(_b, _b);
+    float dca = dot(_c, _a);
+    float dcb = dot(_c, _b);
+    float denom = daa * dbb - dab * dab;
+    float y = (dbb * dca - dab * dcb) / denom;
+    float z = (daa * dcb - dab * dca) / denom;
+    return float3( 1.0f - y - z, y, z);
+}
+
+float3 barycentric(Triangle _tri) { return barycentric(_tri.a, _tri.b, _tri.c); }
+
+float3 barycentric(Triangle _tri, float3 _pos) {
+    float3 f0 = _tri.a - _pos;
+    float3 f1 = _tri.b - _pos;
+    float3 f2 = _tri.c - _pos;
+
+    return float3( length(cross(f1, f2)),                      // p1's triangle area / a
+                        length(cross(f2, f0)),                      // p2's triangle area / a
+                        length(cross(f0, f1)) ) / area(_tri) ;      // p3's triangle area / a
+}
+
+// End include: barycentric.glsl
+
+/*
+contributors:
+description: Returns the closest point on the surface of a triangle
+use: <float3> closestDistance(<Triangle> tri, <float3> _pos)
+*/
+
+// https://github.com/nmoehrle/libacc/blob/master/primitives.h#L71
+float3 closestPoint(Triangle _tri, float3 _triNormal, float3 _pos) {
+    float3 ab = _tri.b - _tri.a;
+    float3 ac = _tri.c - _tri.a;
+    float3 normal = _triNormal;
+
+    float3 p = _pos - dot(_triNormal, _pos - _tri.a) * _triNormal;
+    float3 ap = p - _tri.a;
+
+    float3 bcoords = barycentric(ab, ac, ap);
+
+    if (bcoords.x < 0.0f) {
+        float3 bc = _tri.c - _tri.b;
+        float n = length( bc );
+        float t = max(0.0f, min( dot(bc, p - _tri.b)/n, n));
+        return _tri.b + t / n * bc;
+    }
+
+    if (bcoords.y < 0.0f) {
+        float3 ca = _tri.a - _tri.c;
+        float n = length( ca );
+        float t = max(0.0f, min( dot(ca, p - _tri.c)/n, n));
+        return _tri.c + t / n * ca;
+    }
+
+    if (bcoords.z < 0.0f) {
+        float n = length( ab );
+        float t = max(0.0f, min( dot(ab, p - _tri.a)/n, n));
+        return _tri.a + t / n * ab;
+    }
+
+    return (_tri.a * bcoords.x + _tri.b * bcoords.y + _tri.c * bcoords.z);
+}
+
+// https://github.com/nmoehrle/libacc/blob/master/primitives.h#L71
+float3 closestPoint(Triangle _tri, float3 _pos) {
+    float3 ab = _tri.b - _tri.a;
+    float3 ac = _tri.c - _tri.a;
+    float3 normal = normalize( cross(ac,ab) );
+
+    float3 p = _pos - dot(normal, _pos - _tri.a) * normal;
+    float3 ap = p - _tri.a;
+
+    float3 bcoords = barycentric(ab, ac, ap);
+
+    if (bcoords.x < 0.0f) {
+        float3 bc = _tri.c - _tri.b;
+        float n = length( bc );
+        float t = max(0.0f, min( dot(bc, p - _tri.b)/n, n));
+        return _tri.b + t / n * bc;
+    }
+
+    if (bcoords.y < 0.0f) {
+        float3 ca = _tri.a - _tri.c;
+        float n = length( ca );
+        float t = max(0.0f, min( dot(ca, p - _tri.c)/n, n));
+        return _tri.c + t / n * ca;
+    }
+
+    if (bcoords.z < 0.0f) {
+        float n = length( ab );
+        float t = max(0.0f, min( dot(ab, p - _tri.a)/n, n));
+        return _tri.a + t / n * ab;
+    }
+
+    return (_tri.a * bcoords.x + _tri.b * bcoords.y + _tri.c * bcoords.z);
+}

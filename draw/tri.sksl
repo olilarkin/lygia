@@ -1,0 +1,112 @@
+// Included from: ../sdf/triSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a triangle-shaped sdf
+use: triSDF(<float2> st)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float triSDF(in float2 st) {
+    st -= 0.5;
+    st *= 5.0;
+    return max(abs(st.x) * .866025 + st.y * .5, -st.y * 0.5);
+}
+
+// End include: ../sdf/triSDF.glsl
+
+// Included from: fill.glsl
+// Included from: ../math/aastep.glsl
+/*
+contributors: Matt DesLauriers
+description: Performs a smoothstep using standard derivatives for anti-aliased edges at any level of magnification. From https://github.com/glslify/glsl-aastep
+use: aastep(<float> threshold, <float> value)
+option:
+    AA_EDGE: in the absence of derivatives you can specify the antialiasing factor
+examples:
+    - https://raw.githubusercontent.com/eduardfossas/lygia-study-examples/main/draw/aastep.frag
+*/
+
+float aastep(float threshold, float value) {
+    return step(threshold, value);
+}
+// End include: ../math/aastep.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Fill a SDF. From PixelSpiritDeck https://github.com/patriciogonzalezvivo/PixelSpiritDeck
+use: fill(<float> sdf, <float> size [, <float> edge])
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float fill(float x, float size, float edge) {
+    return 1.0 - smoothstep(size - edge, size + edge, x);
+}
+
+float fill(float x, float size) {
+    return 1.0 - aastep(size, x);
+}
+
+// End include: fill.glsl
+// Included from: stroke.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Fill a stroke in a SDF. From PixelSpiritDeck https://github.com/patriciogonzalezvivo/PixelSpiritDeck
+use: stroke(<float> sdf, <float> size, <float> width [, <float> edge])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// Already included or not found: ../math/aastep.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+
+float stroke(float x, float size, float w) {
+    float d = aastep(size, x + w * 0.5) - aastep(size, x - w * 0.5);
+    return saturate(d);
+}
+
+float stroke(float x, float size, float w, float edge) {
+    float d = smoothstep(size - edge, size + edge, x + w * 0.5) - smoothstep(size - edge, size + edge, x - w * 0.5);
+    return saturate(d);
+}
+
+// End include: stroke.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Draw a triangle filled or not.
+use: tri(<float2> st, <float> size [, <float> width])
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float tri(float2 st, float size) {
+    return fill(triSDF(st), size);
+}
+
+float tri(float2 st, float size, float strokeWidth) {
+    return stroke(triSDF(st), size, strokeWidth);
+}

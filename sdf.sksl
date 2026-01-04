@@ -1,0 +1,1417 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float SAMPLER_TYPE = sampler2D;
+const float TOMETALLIC_MIN_REFLECTANCE = 0.04;
+
+// 2D
+// Included from: sdf/circleSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a circle-shaped SDF.
+use: circleSDF(float2 st[, float2 center])
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+    - CIRCLESDF_FNC(POS_UV): function used to calculate the SDF, defaults to GLSL length function, use lengthSq for a different slope
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float circleSDF(in float2 v) {
+    v -= 0.5;
+    return CIRCLESDF_FNC(v) * 2.0;
+}
+
+// End include: sdf/circleSDF.glsl
+// Included from: sdf/crossSDF.glsl
+// Included from: rectSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a rectangular SDF
+use:
+    - rectSDF(<float2> st [, <float2|float> size])
+    - rectSDF(<float2> st [, <float2|float> size, float radius])
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rectSDF(float2 p, float2 b, float r) {
+    float2 d = abs(p - 0.5) * 4.2 - b + float2(r);
+    return min(max(d.x, d.y), 0.0) + length(max(d, 0.0)) - r;
+}
+
+float rectSDF(float2 p, float b, float r) {
+    return rectSDF(p, float2(b), r);
+}
+
+float rectSDF(in float2 st, in float2 s) {
+        st = st * 2.0 - 1.0;
+    return max( abs(st.x / s.x),
+                abs(st.y / s.y) );
+}
+
+float rectSDF(in float2 st, in float s) {
+    return rectSDF(st, float2(s) );
+}
+
+float rectSDF(in float2 st) {
+    return rectSDF(st, float2(1.0));
+}
+
+// End include: rectSDF.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a cross-shaped SDF
+use: crossSDF(<float2> st, size s)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float crossSDF(in float2 st, in float s) {
+    float2 size = float2(.25, s);
+    return min(rectSDF(st.xy, size.xy),
+               rectSDF(st.xy, size.yx));
+}
+
+// End include: sdf/crossSDF.glsl
+// Included from: sdf/heartSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a heart shaped SDF
+use: heartSDF(<float2> st)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float heartSDF(float2 st) {
+    st -= 0.5;
+    st -= float2(0.0, 0.3);
+    float r = length(st) * 5.0;
+    st = normalize(st);
+    return r - ((st.y * pow(abs(st.x), 0.67)) / (st.y + 1.5) - (2.0) * st.y + 1.26);
+}
+// End include: sdf/heartSDF.glsl
+// Included from: sdf/hexSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a hexagon-shaped SDF
+use: hexSDF(<float2> st)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float hexSDF(in float2 st) {
+    st = st * 2.0 - 1.0;
+    st = abs(st);
+    return max(abs(st.y), st.x * .866025 + st.y * .5);
+}
+
+// End include: sdf/hexSDF.glsl
+// Included from: sdf/lineSDF.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+
+/*
+contributors: Inigo Quiles
+description: Segment SDF
+use: lineSDF(<float2> st, <float2> A, <float2> B)
+*/
+
+float lineSDF( in float2 st, in float2 a, in float2 b ) {
+    float2 b_to_a = b - a;
+    float2 to_a = st - a;
+    float h = saturate(dot(to_a, b_to_a)/dot(b_to_a, b_to_a));
+    return length(to_a - h * b_to_a );
+}
+
+float lineSDF(float3 p, float3 a, float3 b) {
+    //https://mathworld.wolfram.com/Point-LineDistance3-Dimensional.html
+    return length(cross(p - a, p - b))/length(b - a);
+}
+
+// End include: sdf/lineSDF.glsl
+// Included from: sdf/polySDF.glsl
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a sdf for a regular polygon with V sides.
+use: polySDF(<float2> st, int V)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float polySDF(in float2 st, in int V) {
+    st = st * 2.0 - 1.0;
+    float a = atan(st.x, st.y) + PI;
+    float r = length(st);
+    float v = TAU / float(V);
+    return cos(floor(.5 + a / v) * v - a ) * r;
+}
+
+// End include: sdf/polySDF.glsl
+// Included from: sdf/rhombSDF.glsl
+// Included from: triSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a triangle-shaped sdf
+use: triSDF(<float2> st)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float triSDF(in float2 st) {
+    st -= 0.5;
+    st *= 5.0;
+    return max(abs(st.x) * .866025 + st.y * .5, -st.y * 0.5);
+}
+
+// End include: triSDF.glsl
+// Included from: ../space/scale.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: scale a 2D space variable
+use: scale(<float2> st, <float2|float> scale_factor [, <float2> center])
+options:
+    - CENTER_2D
+    - CENTER_3D
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float2 scale(in float st, in float s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float st, in float s) {
+    return scale(st,  s, float2(0.5));
+}
+
+float2 scale(in float2 st, in float2 s, in float2 center) { return (st - center) * s + center; }
+float2 scale(in float2 st, in float s, in float2 center) { return scale(st, float2(s), center); }
+float2 scale(in float2 st, in float2 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float2 scale(in float2 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float3 s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float s, in float3 center) { return (st - center) * s + center; }
+float3 scale(in float3 st, in float3 s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+float3 scale(in float3 st, in float s) {
+    return (st - 0.5) * s + 0.5;
+}
+
+// For tiles
+float4 scale(in float4 st, float s) { return float4(scale(st.xy, s), st.zw); }
+float4 scale(in float4 st, float2 s) { return float4(scale(st.xy, s), st.zw); }
+
+// End include: ../space/scale.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a rhomb-shaped sdf
+use: rhombSDF(<float2> st)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float rhombSDF(in float2 st) {
+    float offset = 1.0;
+    return max(triSDF(st),
+               triSDF(float2(st.x, offset-st.y)));
+
+}
+
+// End include: sdf/rhombSDF.glsl
+// Included from: sdf/spiralSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a spiral SDF
+use: spiralSDF(<float2> st, <float> turns)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float spiralSDF(float2 st, float t) {
+    st -= 0.5;
+    float r = dot(st, st);
+    float a = atan(st.y, st.x);
+    return abs(sin(fract(log(r) * t + a * 0.159)));
+}
+// End include: sdf/spiralSDF.glsl
+// Included from: sdf/starSDF.glsl
+// Already included or not found: ../math/const.glsl
+// Already included or not found: ../space/scale.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a star-shaped sdf with V branches
+use: starSDF(<float2> st, <int> V, <float> scale)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float starSDF(in float2 st, in int V, in float s) {
+    st -= 0.5;
+    st *= 2.0;
+    float a = atan(st.y, st.x) / TAU;
+    float seg = a * float(V);
+    a = ((floor(seg) + 0.5) / float(V) +
+        mix(s, -s, step(0.5, fract(seg))))
+        * TAU;
+    return abs(dot(float2(cos(a), sin(a)),
+                   st));
+}
+
+float starSDF(in float2 st, in int V) {
+    return starSDF( scale(st, 12.0/float(V)), V, 0.1);
+}
+
+// End include: sdf/starSDF.glsl
+// Included from: sdf/superShapeSDF.glsl
+// Included from: ../space/cart2polar.glsl
+/*
+contributors: [Ivan Dianov, Kathy McGuiness]
+description: cartesian to polar transformation.
+use: <float2|float3> cart2polar(<float2|float3> st)
+*/
+
+float2 cart2polar(in float2 st) {
+    return float2(atan(st.y, st.x), length(st));
+}
+
+// https://mathworld.wolfram.com/SphericalCoordinates.html
+float3 cart2polar( in float3 st ) {
+    float r = length(st);
+    float phi = acos(st.z/r);
+    float theta = atan(st.y, st.x);
+    return float3(r, phi, theta);
+}
+
+// End include: ../space/cart2polar.glsl
+
+/*
+contributors: Kathy McGuiness
+description: |
+    It returns a supershape, which is a mathematical function for modelling natural forms develop by [Paul Bourke](http://paulbourke.net/geometry/) and Johan Gielis.
+    Some notes about the parameters:
+
+        * `m` determines number of sides/branches
+        * `m = 0` yields a circle
+        * `a!=b` results in an asymmetrical shape
+        * `n1=n2=n3<1` the shape is "pinched"
+        * `n1>n2,n3` the shape is "bloated"
+        * `n1!=n2!=n3` the shape is asymmetrical
+        * `n1=n2=n3=1` the shape is a square
+        * `n1=n2=n3=2` the shape is a star
+
+    For more information about the supershape, check [this article](https://www.algosome.com/articles/supershape-algorithm.html) by [Algosome](https://www.algosome.com/).
+
+use:
+    - <float> supershapeSDF(<float2> st, <float2> center, <float> size s, <float> a, <float> b, <float> n1, <float> n2, <float> n3, <float> m)
+    - <float> supershapeSDF(<float2> st, <float> size s, <float> a, <float> b, <float> n1, <float> n2, <float> n3, <float> m)
+
+options:
+    - CENTER_2D: center of the shape
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_supershape.frag
+*/
+
+float superShapeSDF( in float2 st, in float2 center, in float s, in float a, in float b, in float n1, in float n2, in float n3, in float m ) {
+    st -= center;
+    float2 polar = cart2polar( st );
+    float d = polar.y * 5.0;
+    float theta = polar.x;
+    float t1 = abs((1.0/a) * cos(m * theta * 0.25));
+    t1 = pow(t1, n2);
+    float t2 = abs((1.0/b) * sin(m * theta * 0.25));
+    t2 = pow(t2, n3);
+    float t3 = t1 + t2;
+    float r = pow(t3, -1.0 / n1);
+    float2 q = s * r * float2(cos(theta), sin(theta));
+    return d - length(q);
+}
+
+float superShapeSDF( in float2 st, in float s, in float a, in float b, in float n1, in float n2, in float n3, in float m ) {
+    return superShapeSDF( st, float2(0.5), s, a, b, n1, n2, n3, m );
+}
+
+// End include: sdf/superShapeSDF.glsl
+// Already included or not found: sdf/triSDF.glsl
+// Included from: sdf/vesicaSDF.glsl
+// Already included or not found: circleSDF.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns an almond-shaped sdf
+use: <float> vesicaSDF(<float2> st, <float> w)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float vesicaSDF(in float2 st, in float w) {
+    float2 offset = float2(w*0.5,0.);
+    return max( circleSDF(st-offset),
+                circleSDF(st+offset));
+}
+
+float vesicaSDF(in float2 st) {
+    return vesicaSDF(st, 0.5);
+}
+
+// End include: sdf/vesicaSDF.glsl
+// Included from: sdf/flowerSDF.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Returns a flower shaped SDF
+use: flowerSDF(<float2> st, <int> n_sides)
+options:
+    - CENTER_2D: float2, defaults to float2(.5)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/draw_shapes.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float flowerSDF(float2 st, int N) {
+    st -= 0.5;
+    st *= 4.0;
+    float r = length(st) * 2.0;
+    float a = atan(st.y, st.x);
+    float v = float(N) * 0.5;
+    return 1.0 - (abs(cos(a * v)) *  0.5 + 0.5) / r;
+}
+// End include: sdf/flowerSDF.glsl
+
+// 3D
+// Included from: sdf/boxFrameSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a bounding box
+use: <float> boxFrameSDF( <float3> p, <float3> b, <float> e )
+*/
+
+float boxFrameSDF( float3 p, float3 b, float e ) {
+    p = abs(p) - b;
+    float3 q = abs(p + e) - e;
+
+    return min(min(
+        length(max(float3(p.x,q.y,q.z),0.0))+min(max(p.x,max(q.y,q.z)),0.0),
+        length(max(float3(q.x,p.y,q.z),0.0))+min(max(q.x,max(p.y,q.z)),0.0)),
+        length(max(float3(q.x,q.y,p.z),0.0))+min(max(q.x,max(q.y,p.z)),0.0));
+}
+
+// End include: sdf/boxFrameSDF.glsl
+// Included from: sdf/boxSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a box
+use: <float> boxSDF( in <float3> pos [, in <float3> borders ] )
+*/
+
+float boxSDF( float3 p ) {
+    float3 d = abs(p);
+    return min(max(d.x,max(d.y,d.z)),0.0) + length(max(d,0.0));
+}
+
+float boxSDF( float3 p, float3 b ) {
+    float3 d = abs(p) - b;
+    return min(max(d.x,max(d.y,d.z)),0.0) + length(max(d,0.0));
+}
+
+// End include: sdf/boxSDF.glsl
+// Included from: sdf/capsuleSDF.glsl
+// Already included or not found: ../math/saturate.glsl
+/*
+contributors:  Inigo Quiles
+description: generate a SDF of a capsule
+use: <float> capusleSDF( in <float3> pos, in <float3> a, <float3> b, <float> r )
+*/
+
+float capsuleSDF( float3 p, float3 a, float3 b, float r ) {
+    float3 pa = p-a, ba = b-a;
+    float h = saturate( dot(pa,ba)/dot(ba,ba) );
+    return length( pa - ba*h ) - r;
+}
+
+// End include: sdf/capsuleSDF.glsl
+// Included from: sdf/coneSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a cone
+use: <float> coneSDF( in <float3> pos, in <float3> c )
+*/
+
+float coneSDF( in float3 p, in float3 c ) {
+    float2 q = float2( length(p.xz), p.y );
+    float d1 = -q.y-c.z;
+    float d2 = max( dot(q,c.xy), q.y);
+    return length(max(float2(d1,d2),0.0)) + min(max(d1,d2), 0.);
+}
+
+// vertical
+float coneSDF( in float3 p, in float2 c, float h ) {
+    float2 q = h*float2(c.x,-c.y)/c.y;
+    float2 w = float2( length(p.xz), p.y );
+
+	float2 a = w - q*clamp( dot(w,q)/dot(q,q), 0.0, 1.0 );
+    float2 b = w - q*float2( clamp( w.x/q.x, 0.0, 1.0 ), 1.0 );
+    float k = sign( q.y );
+    float d = min(dot( a, a ),dot(b, b));
+    float s = max( k*(w.x*q.y-w.y*q.x),k*(w.y-q.y)  );
+	return sqrt(d)*sign(s);
+}
+
+// Round
+float coneSDF( in float3 p, in float r1, float r2, float h ) {
+    float2 q = float2( length(p.xz), p.y );
+
+    float b = (r1-r2)/h;
+    float a = sqrt(1.0-b*b);
+    float k = dot(q,float2(-b,a));
+
+    if( k < 0.0 ) return length(q) - r1;
+    if( k > a*h ) return length(q-float2(0.0,h)) - r2;
+
+    return dot(q, float2(a,b) ) - r1;
+}
+
+// End include: sdf/coneSDF.glsl
+// Included from: sdf/cubeSDF.glsl
+// Already included or not found: boxSDF.glsl
+
+/*
+description: generate the SDF of a cube
+use: <float> cubeSDF( in <float3> pos, in <float> size )
+*/
+
+float cubeSDF(float3 p, float s)  { return boxSDF(p, float3(s)); }
+// End include: sdf/cubeSDF.glsl
+// Included from: sdf/cylinderSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a cylinder
+use:
+    - <float> cylinderSDF( in <float3> pos, in <float2|float> h [, <float> r] )
+    - <float> cylinderSDF( <float3> p, <float3> a, <float3> b, <float> r)
+*/
+
+// vertical
+float cylinderSDF( float3 p, float2 h ) {
+    float2 d = abs(float2(length(p.xz),p.y)) - h;
+    return min(max(d.x,d.y),0.0) + length(max(d,0.0));
+}
+
+float cylinderSDF( float3 p, float h ) {
+    return cylinderSDF( p, float2(h) );
+}
+
+float cylinderSDF( float3 p, float h, float r ) {
+    float2 d = abs(float2(length(p.xz),p.y)) - float2(h,r);
+    return min(max(d.x,d.y),0.0) + length(max(d,0.0));
+}
+
+// arbitrary orientation
+float cylinderSDF(float3 p, float3 a, float3 b, float r) {
+    float3 pa = p - a;
+    float3 ba = b - a;
+    float baba = dot(ba,ba);
+    float paba = dot(pa,ba);
+
+    float x = length(pa*baba-ba*paba) - r*baba;
+    float y = abs(paba-baba*0.5)-baba*0.5;
+    float x2 = x*x;
+    float y2 = y*y*baba;
+    float d = (max(x,y)<0.0)?-min(x2,y2):(((x>0.0)?x2:0.0)+((y>0.0)?y2:0.0));
+    return sign(d)*sqrt(abs(d))/baba;
+}
+
+// End include: sdf/cylinderSDF.glsl
+// Included from: sdf/dodecahedronSDF.glsl
+// Already included or not found: ../math/const.glsl
+
+/*
+description: generate the SDF of a dodecahedron
+use: <float> dodecahedronSDF( in <float3> pos [, in <float> size] )
+*/
+
+float dodecahedronSDF(float3 p) {
+    float3 n = normalize(float3(PHI,1.0,0.0));
+    p = abs(p);
+    float a = dot(p,n.xyz);
+    float b = dot(p,n.zxy);
+    float c = dot(p,n.yzx);
+    // return max(max(a,b),c)-PHI*n.y;
+    return (max(max(a,b),c)-n.x);
+}
+
+float dodecahedronSDF(float3 p, float radius) {
+    float3 n = normalize(float3(PHI,1.0,0.0));
+
+    p = abs(p / radius);
+    float a = dot(p, n.xyz);
+    float b = dot(p, n.zxy);
+    float c = dot(p, n.yzx);
+    return (max(max(a,b),c)-n.x) * radius;
+}
+
+// End include: sdf/dodecahedronSDF.glsl
+// Included from: sdf/ellipsoidSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of an approximated ellipsoid
+use: <float> ellipsoidSDF( in <float3> p, in <float3> r )
+*/
+
+float ellipsoidSDF( in float3 p, in float3 r ) {
+    float k0 = length(p/r);
+    float k1 = length(p/(r*r));
+    return k0*(k0-1.0)/k1;
+}
+
+// End include: sdf/ellipsoidSDF.glsl
+// Included from: sdf/hexPrismSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a hexagonal prism
+use: <float> hexPrismSDF( in <float3> pos, in <float2> h )
+*/
+
+float hexPrismSDF( float3 p, float2 h ) {
+    float3 q = abs(p);
+    float d1 = q.z-h.y;
+    float d2 = max((q.x*0.866025+q.y*0.5),q.y)-h.x;
+    return length(max(float2(d1,d2),0.0)) + min(max(d1,d2), 0.);
+}
+
+// End include: sdf/hexPrismSDF.glsl
+// Included from: sdf/icosahedronSDF.glsl
+// Already included or not found: ../math/const.glsl
+
+/*
+description: generate the SDF of a icosahedron
+use: <float> icosahedronSDF( in <float3> pos, in <float> size )
+*/
+
+float icosahedronSDF(float3 p, float radius) {
+    float q = 2.61803398875; // Golden Ratio + 1 = (sqrt(5)+3)/2;
+    float3 n1 = normalize(float3(q, 1,0));
+    float3 n2 = float3(0.57735026919);  // = sqrt(3)/3);
+
+    p = abs(p / radius);
+    float a = dot(p, n1.xyz);
+    float b = dot(p, n1.zxy);
+    float c = dot(p, n1.yzx);
+    float d = dot(p, n2) - n1.x;
+    return max(max(max(a,b),c)-n1.x,d) * radius;
+}
+
+// End include: sdf/icosahedronSDF.glsl
+// Included from: sdf/linkSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a link
+use: <float> linkSDF( <float3> p, <float> le, <float> r1, <float> r2 )
+*/
+
+float linkSDF( float3 p, float le, float r1, float r2 ) {
+    float3 q = float3( p.x, max(abs(p.y)-le,0.0), p.z );
+    return length(float2(length(q.xy)-r1,q.z)) - r2;
+}
+// End include: sdf/linkSDF.glsl
+// Included from: sdf/mandelbulbSDF.glsl
+// Already included or not found: ../space/cart2polar.glsl
+
+/*
+contributors: Kathy McGuiness
+description: |
+    Returns the mandelbulb SDF
+    For more information about the mandlebulb, check [this article](https://en.wikipedia.org/wiki/Mandelbulb)
+
+use: mandelbulbSDF(<float2> st)
+examples:
+    - https://gist.githubusercontent.com/kfahn22/4c29e6d2bdc33d639f315edaa934d287/raw/0eb94683614995476fb63cfa99881e420f1c5be6/mandelbulb.frag
+*/
+
+float2 mandelbulbSDF( in float3 st ) {
+   float3 zeta = st;
+   float m = dot(st,st);
+   float dz = 1.0;
+   float n = 8.0;
+   const int maxiterations = 20;
+   float iterations = 0.0;
+   float r = 0.0;
+   float dr = 1.0;
+   for (int i = 0; i < maxiterations; i+=1) {
+       dz = n*pow(m, 3.5)*dz + 1.0;
+       float3 sphericalZ = cart2polar( zeta );
+       float newx = pow(sphericalZ.x, n) * sin(sphericalZ.y*n) * cos(sphericalZ.z*n);
+       float newy = pow(sphericalZ.x, n) * sin(sphericalZ.y*n) * sin(sphericalZ.z*n);
+       float newz = pow(sphericalZ.x, n) * cos(sphericalZ.y*n);
+       zeta.x = newx + st.x;
+       zeta.y = newy + st.y;
+       zeta.z = newz + st.z;
+
+       m = dot(zeta, zeta);
+       if ( m > 2.0 )
+         break;
+   }
+
+   // distance estimation through the Hubbard-Douady potential from Inigo Quilez
+   return float2(0.25*log(m) * sqrt(m) / dz, iterations);
+}
+// End include: sdf/mandelbulbSDF.glsl
+// Included from: sdf/octahedronSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a octahedron
+use: <float> octahedronSDF(<float3> p, <float> s)
+options:
+    OCTAHEDRON_EXACT_DISTANCE
+
+*/
+
+float octahedronSDF(float3 p, float s) {
+    p = abs(p);
+    float m = p.x + p.y + p.z - s;
+
+    // bound, not exact
+    return m*0.57735027;
+}
+
+// End include: sdf/octahedronSDF.glsl
+// Included from: sdf/octogonPrismSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a octogon prism
+use: <float> octogonPrismSDF( in <float3> p, in <float> r, <float> h )
+*/
+
+float octogonPrismSDF( in float3 p, in float r, float h ) {
+   float3 k = float3( -0.9238795325,   // sqrt(2+sqrt(2))/2
+                  0.3826834323,   // sqrt(2-sqrt(2))/2
+                  0.4142135623 ); // sqrt(2)-1
+   // reflections
+   p = abs(p);
+   p.xy -= 2.0*min(dot(float2( k.x,k.y),p.xy),0.0)*float2( k.x,k.y);
+   p.xy -= 2.0*min(dot(float2(-k.x,k.y),p.xy),0.0)*float2(-k.x,k.y);
+   // polygon side
+   p.xy -= float2(clamp(p.x, -k.z*r, k.z*r), r);
+   float2 d = float2( length(p.xy)*sign(p.y), p.z-h );
+   return min(max(d.x,d.y),0.0) + length(max(d,0.0));
+}
+
+// End include: sdf/octogonPrismSDF.glsl
+// Included from: sdf/planeSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a plane
+use: <float> planeSDF( in <float3> pos, in <float2> h )
+*/
+
+float planeSDF( float3 p ) {
+   return p.y;
+}
+
+float planeSDF(float3 p, float3 planePoint, float3 planeNormal) {
+    return (dot(planeNormal, p) + dot(planeNormal, planePoint)) / length(planeNormal);
+}
+// End include: sdf/planeSDF.glsl
+// Included from: sdf/pyramidSDF.glsl
+// Already included or not found: ../math/saturate.glsl
+
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of s pyramid
+use: <float> pyramidSDF(<float3> p, <float> h )
+*/
+
+float pyramidSDF( in float3 p, in float h )  {
+   float m2 = h*h + 0.25;
+
+   // symmetry
+   p.xz = abs(p.xz);
+   p.xz = (p.z>p.x) ? p.zx : p.xz;
+   p.xz -= 0.5;
+
+   // project into face plane (2D)
+   float3 q = float3( p.z, h*p.y - 0.5*p.x, h*p.x + 0.5*p.y);
+
+   float s = max(-q.x,0.0);
+   float t = saturate( (q.y-0.5*p.z)/(m2+0.25) );
+
+   float a = m2*(q.x+s)*(q.x+s) + q.y*q.y;
+   float b = m2*(q.x+0.5*t)*(q.x+0.5*t) + (q.y-m2*t)*(q.y-m2*t);
+
+   float d2 = min(q.y,-q.x*m2-q.y*0.5) > 0.0 ? 0.0 : min(a,b);
+
+   // recover 3D and scale, and add sign
+   return sqrt( (d2+q.z*q.z)/m2 ) * sign(max(q.z,-p.y));;
+}
+
+// End include: sdf/pyramidSDF.glsl
+// Included from: sdf/sphereSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a sphere
+use: <float> sphereSDF( in <float3> pos[], in <float> size] )
+*/
+
+float sphereSDF(float3 p) { return length(p); }
+float sphereSDF(float3 p, float s) { return sphereSDF(p) - s; }
+// End include: sdf/sphereSDF.glsl
+// Included from: sdf/tetrahedronSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a tetrahedron
+use: <float> tetrahedronSDF( in <float3> pos, in <float> h )
+*/
+
+float tetrahedronSDF(float3 p, float h)  {
+    float3 q = abs(p);
+
+    float y = p.y;
+    float d1 = q.z-max(0.,y);
+    float d2 = max(q.x*.5 + y*.5,.0) - min(h, h+y);
+    return length(max(float2(d1,d2),.005)) + min(max(d1,d2), 0.0);
+}
+// End include: sdf/tetrahedronSDF.glsl
+// Included from: sdf/torusSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a torus
+use: <float> torusSDF( in <float3> pos, in <float2> h [, in <float> ra, in <float> rb] )
+*/
+
+float torusSDF( float3 p, float2 t ) { return length( float2(length(p.xz)-t.x,p.y) )-t.y; }
+
+float torusSDF(in float3 p, in float2 sc, in float ra, in float rb) {
+    p.x = abs(p.x);
+    float k = (sc.y*p.x>sc.x*p.y) ? dot(p.xy,sc) : length(p.xy);
+    return sqrt( dot(p,p) + ra*ra - 2.0*ra*k ) - rb;
+}
+// End include: sdf/torusSDF.glsl
+// Included from: sdf/triPrismSDF.glsl
+/*
+contributors:  Inigo Quiles
+description: generate the SDF of a triangular prism
+use: <float> triPrismSDF( in <float3> pos, in <float2> h )
+license: |
+    The MIT License
+    Copyright © 2013 Inigo Quilez
+    Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+    https://www.youtube.com/c/InigoQuilez
+    https://iquilezles.org/
+
+    A list of useful distance function to simple primitives. All
+    these functions (except for ellipsoid) return an exact
+    euclidean distance, meaning they produce a better SDF than
+    what you'd get if you were constructing them from boolean
+    operations (such as cutting an infinite cylinder with two planes).
+
+    List of other 3D SDFs:
+       https://www.shadertoy.com/playlist/43cXRl
+    and
+       http://iquilezles.org/www/articles/distfunctions/distfunctions.htm
+*/
+
+float triPrismSDF( float3 p, float2 h ) {
+    float3 q = abs(p);
+    return max(q.z-h.y,max(q.x*0.866025+p.y*0.5,-p.y)-h.x*0.5);
+}
+
+// float triPrismSDF( float3 p, float2 h ) {
+//     const float k = sqrt(3.0);
+//     h.x *= 0.5*k;
+//     p.xy /= h.x;
+//     p.x = abs(p.x) - 1.0;
+//     p.y = p.y + 1.0/k;
+//     if( p.x+k*p.y>0.0 ) p.xy=float2(p.x-k*p.y,-k*p.x-p.y)/2.0;
+//     p.x -= clamp( p.x, -2.0, 0.0 );
+//     float d1 = length(p.xy)*sign(-p.y)*h.x;
+//     float d2 = abs(p.z)-h.y;
+//     return length(max(float2(d1,d2),0.0)) + min(max(d1,d2), 0.);
+// }
+
+// End include: sdf/triPrismSDF.glsl
+// Included from: sdf/arrowSDF.glsl
+/*
+contributors: TheTurk
+description: Distance function for an arrow. Returns float. Originally from https://www.shadertoy.com/view/NttcW8
+use: arrowSDF(<float3> v, <float3> start, <float3> end, <float> baseRadius, <float> tipRadius, <float> tipHeight)
+*/
+
+float arrowSDF(float3 v, float3 start, float3 end, float baseRadius, float tipRadius, float tipHeight){
+    float3 t = start - end;
+    float l = length(t);
+    t /= l;
+    l = max(l, tipHeight);
+
+    v -= end;
+    if(t.y + 1. < .0001) {
+        v.y = -v.y;
+    } else {
+        float k = 1. / (1. + t.y);
+        float3 column1 = float3( t.z * t.z * k + t.y, t.x, t.z * -t.x * k );
+        float3 column2 = float3( -t.x , t.y , -t.z );
+        float3 column3 = float3( -t.x * t.z * k , t.z, t.x * t.x * k + t.y );
+        v = float3x3( column1 , column2 , column3 ) * v;
+    }
+
+    float2 q = float2( length(v.xz) , v.y );
+    q.x = abs(q.x);
+
+    // tip
+    float2 e = float2( tipRadius , tipHeight );
+    float h = clamp( dot(q,e) / dot(e,e) , 0. , 1. );
+    float2 d1 = q - e * h;
+    float2 d2 = q - float2( tipRadius , tipHeight );
+    d2.x -= clamp( d2.x , baseRadius - tipRadius , 0. );
+
+    // base
+    float2 d3 = q - float2( baseRadius , tipHeight );
+    d3.y -= clamp( d3.y , 0. , l - tipHeight );
+    float2 d4 = float2( q.y - l , max( q.x - baseRadius , 0. ));
+
+    float s = max(
+                max(
+                    max( d1.x , -d1.y ),
+                    d4.x
+                ),
+                min( d2.y , d3.x )
+            );
+
+    return sqrt(
+             min(
+                min(
+                    min(dot(d1,d1), dot(d2,d2)),
+                    dot(d3,d3)
+                ),
+                dot(d4,d4)
+            )
+        ) * sign(s);
+}
+
+// End include: sdf/arrowSDF.glsl
+
+// Operations
+// Included from: sdf/opOnion.glsl
+/*
+contributors:  Inigo Quiles
+description: onion operation of one SDFs
+use: <float> opOnion( in <float> d, in <float> h )
+*/
+
+float opOnion( in float d, in float h ) {
+    return abs(d)-h;
+}
+
+// End include: sdf/opOnion.glsl
+// Included from: sdf/opRepeat.glsl
+/*
+contributors:  Inigo Quiles
+description: repeat operation for 2D/3D SDFs
+use: <float4> opElongate( in <float3> p, in <float3> h )
+*/
+
+float2 opRepeat( in float2 p, in float s ) {
+    return mod(p+s*0.5,s)-s*0.5;
+}
+
+float3 opRepeat( in float3 p, in float3 c ) {
+    return mod(p+0.5*c,c)-0.5*c;
+}
+
+float2 opRepeat( in float2 p, in float2 lima, in float2 limb, in float s ) {
+    return p-s*clamp(floor(p/s),lima,limb);
+}
+
+float3 opRepeat( in float3 p, in float3 lima, in float3 limb, in float s ) {
+    return p-s*clamp(floor(p/s),lima,limb);
+}
+
+// End include: sdf/opRepeat.glsl
+// Included from: sdf/opRevolve.glsl
+/*
+contributors:  Inigo Quiles
+description: revolve operation of a 2D SDFs into a 3D one
+use: <float2> opRevolve( in <float3> p, <float> w )
+*/
+
+float2 opRevolve( in float3 p, float w ) {
+    return float2( length(p.xz) - w, p.y );
+}
+
+// End include: sdf/opRevolve.glsl
+// Included from: sdf/opRound.glsl
+/*
+contributors:  Inigo Quiles
+description: round SDFs
+use: <float> opRound( in <float> d, <float> h )
+*/
+
+float opRound( in float d, in float h ) {
+    return d - h;
+}
+
+// End include: sdf/opRound.glsl
+// Included from: sdf/opSubtraction.glsl
+// Already included or not found: ../math/saturate.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Subtraction operation of two SDFs
+use: <float> opSubstraction( in <float> d1, in <float> d2 [, <float> smooth_factor])
+*/
+
+float opSubtraction( float d1, float d2 ) { return max(-d1, d2); }
+float4  opSubtraction( float4 d1, float4 d2 ) { return (-d1.a > d2.a) ? -d1 : d2; }
+
+float opSubtraction( float d1, float d2, float k ) {
+    float h = clamp( 0.5 - 0.5*(d2+d1)/k, 0.0, 1.0 );
+    return mix( d2, -d1, h ) + k*h*(1.0-h);
+}
+
+float4 opSubtraction( float4 d1, float4 d2, float k ) {
+    float h = clamp( 0.5 - 0.5*(d2.a+d1.a)/k, 0.0, 1.0 );
+    float4 result = mix( d2, -d1, h );
+    result.a += k*h*(1.0-h);
+    return result;
+}
+
+// End include: sdf/opSubtraction.glsl
+// Included from: sdf/opIntersection.glsl
+// Already included or not found: ../math/saturate.glsl
+// Included from: ../lighting/material.glsl
+// Included from: material/albedo.glsl
+// Included from: ../../color/space/gamma2linear.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert from gamma to linear color space.
+use: gamma2linear(<float|float3|float4> color)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float gamma2linear(const in float v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float3 gamma2linear(const in float3 v) {
+    // assume gamma 2.0
+    return v * v;
+}
+
+float4 gamma2linear(const in float4 v) {
+    return float4(gamma2linear(v.rgb), v.a);
+}
+
+// End include: ../../color/space/gamma2linear.glsl
+// Included from: ../../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material BaseColor from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialAlbedo()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float4 materialAlbedo() {
+    float4 albedo = float4(0.5, 0.5, 0.5, 1.0);
+
+
+    return albedo;
+}
+
+// End include: material/albedo.glsl
+// Included from: material/specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material specular property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - MATERIAL_SPECULARMAP
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialSpecular() {
+    float3 spec = float3(0.04);
+    return spec;
+}
+
+// End include: material/specular.glsl
+// Included from: material/emissive.glsl
+// Already included or not found: ../../color/space/gamma2linear.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material emissive property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialEmissive()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialEmissive() {
+    float3 emission = float3(0.0);
+
+    return emission;
+}
+
+// End include: material/emissive.glsl
+// Included from: material/occlusion.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialOcclusion()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialOcclusion() {
+    float occlusion = 1.0;
+
+    return occlusion;
+}
+
+// End include: material/occlusion.glsl
+
+// Included from: material/normal.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material normal property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialNormal()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 materialNormal() {
+    float3 normal = float3(0.0, 0.0, 1.0);
+
+    return normal;
+}
+// End include: material/normal.glsl
+
+// Included from: material/metallic.glsl
+// Included from: ../toMetallic.glsl
+// Already included or not found: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convert diffuse/specular/glossiness workflow to PBR metallic factor
+use: <float> toMetallic(<float3> diffuse, <float3> specular, <float> maxSpecular)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toMetallic(const in float3 diffuse, const in float3 specular, const in float maxSpecular) {
+    float perceivedDiffuse = sqrt(0.299 * diffuse.r * diffuse.r + 0.587 * diffuse.g * diffuse.g + 0.114 * diffuse.b * diffuse.b);
+    float perceivedSpecular = sqrt(0.299 * specular.r * specular.r + 0.587 * specular.g * specular.g + 0.114 * specular.b * specular.b);
+    if (perceivedSpecular < TOMETALLIC_MIN_REFLECTANCE) {
+        return 0.0;
+    }
+    float a = TOMETALLIC_MIN_REFLECTANCE;
+    float b = perceivedDiffuse * (1.0 - maxSpecular) / (1.0 - TOMETALLIC_MIN_REFLECTANCE) + perceivedSpecular - 2.0 * TOMETALLIC_MIN_REFLECTANCE;
+    float c = TOMETALLIC_MIN_REFLECTANCE - perceivedSpecular;
+    float D = max(b * b - 4.0 * a * c, 0.0);
+    return saturate((-b + sqrt(D)) / (2.0 * a));
+}
+
+float toMetallic(const in float3 diffuse, const in float3 specular) {
+    float maxSpecula = max(max(specular.r, specular.g), specular.b);
+    return toMetallic(diffuse, specular, maxSpecula);
+}
+
+// End include: ../toMetallic.glsl
+// Already included or not found: albedo.glsl
+// Already included or not found: specular.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material metallic property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialMetallic()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+
+float materialMetallic() {
+    float metallic = 0.0;
+
+    float3 diffuse = materialAlbedo().rgb;
+    float3 specular = materialSpecular();
+    metallic = toMetallic(diffuse, specular);
+
+    return metallic;
+}
+
+// End include: material/metallic.glsl
+// Included from: material/roughness.glsl
+// Already included or not found: ../../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material roughness property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialRoughness()
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialRoughness() {
+    float roughness = 0.05;
+
+    return roughness;
+}
+
+// End include: material/roughness.glsl
+
+// Included from: material/shininess.glsl
+// Included from: ../toShininess.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Convertes from PBR roughness/metallic to a shininess factor (typaclly use on diffuse/specular/ambient workflow)
+use: float toShininess(<float> roughness, <float> metallic)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float toShininess(const in float roughness, const in float metallic) {
+    float s = .95 - roughness * 0.5;
+    s *= s;
+    s *= s;
+    return s * (80.0 + 160.0 * (1.0-metallic));
+}
+// End include: ../toShininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Get material shininess property from GlslViewer's defines https://github.com/patriciogonzalezvivo/glslViewer/wiki/GlslViewer-DEFINES#material-defines
+use: float4 materialShininess()
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float materialShininess() {
+    float shininess = 15.0;
+
+    return shininess;
+}
+
+// End include: material/shininess.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Material Structure
+options:
+    - SCENE_BACK_SURFACE
+    - SHADING_MODEL_CLEAR_COAT
+    - MATERIAL_HAS_CLEAR_COAT_NORMAL
+    - SHADING_MODEL_IRIDESCENCE
+    - SHADING_MODEL_SUBSURFACE
+    - SHADING_MODEL_CLOTH
+    - SHADING_MODEL_SPECULAR_GLOSSINESS
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Material {
+    float4    albedo;
+    float3    emissive;
+
+    float3    position;       // world position of the surface
+    float3    normal;         // world normal of the surface
+
+
+    float3    ior;            // Index of Refraction
+
+    float   roughness;
+    float   metallic;
+    float   reflectance;
+    float   ambientOcclusion;   // default 1.0
+
+};
+
+// End include: ../lighting/material.glsl
+
+/*
+contributors:  Inigo Quiles
+description: intersection operation of two SDFs
+use: <float> opIntersection( in <float> d1, in <float> d2 [, <float> smooth_factor] )
+*/
+
+float opIntersection( float d1, float d2 ) { return max(d1,d2); }
+
+Material opIntersection(Material d1, Material d2) {
+    if (d1.sdf > d2.sdf){
+        return d1;
+    } else {
+        return d2;
+    }
+}
+
+float opIntersection( float d1, float d2, float k ) {
+    float h = saturate( 0.5 - 0.5*(d2-d1)/k );
+    return mix( d2, d1, h ) + k*h*(1.0-h);
+}
+
+// End include: sdf/opIntersection.glsl
+// Included from: sdf/opUnion.glsl
+// Already included or not found: ../math/saturate.glsl
+// Already included or not found: ../lighting/material.glsl
+
+/*
+contributors:  Inigo Quiles
+description: Union operation of two SDFs
+use: <float> opUnion( in <float|float4> d1, in <float|float4> d2 [, <float> smooth_factor] )
+*/
+
+float opUnion( float d1, float d2 ) { return min(d1, d2); }
+
+Material opUnion( Material d1, Material d2 ) {
+    if (d1.sdf < d2.sdf) {
+        return d1;
+    } else {
+        return d2;
+    }
+}
+
+// Soft union
+float opUnion( float d1, float d2, float k ) {
+    float h = saturate( 0.5 + 0.5*(d2-d1)/k );
+    return mix( d2, d1, h ) - k*h*(1.0-h);
+}
+
+float4 opUnion( float4 d1, float4 d2, float k ) {
+    float h = saturate( 0.5 + 0.5*(d2.a - d1.a)/k );
+    float4 result = mix(d2, d1, h);
+    result.a -= k * h * (1.0 - h);
+    return result;
+}
+
+// End include: sdf/opUnion.glsl

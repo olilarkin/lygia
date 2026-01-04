@@ -1,0 +1,443 @@
+const float EIGHTH_PI = 0.39269908169;
+const float QTR_PI = 0.78539816339;
+const float HALF_PI = 1.5707963267948966192313216916398;
+const float PI = 3.1415926535897932384626433832795;
+const float TWO_PI = 6.2831853071795864769252867665590;
+const float TAU = 6.2831853071795864769252867665590;
+const float INV_PI = 0.31830988618379067153776752674503;
+const float INV_SQRT_TAU = 0.39894228040143267793994605993439  // 1.0/SQRT_TAU;
+const float SQRT_HALF_PI = 1.25331413732;
+const float PHI = 1.618033988749894848204586834;
+const float EPSILON = 0.0000001;
+const float GOLDEN_RATIO = 1.6180339887;
+const float GOLDEN_RATIO_CONJUGATE = 0.61803398875;
+const float DEG2RAD = (PI / 180.0);
+const float RAD2DEG = (180.0 / PI);
+const float4 RANDOM_SCALE = float4(443.897, 441.423, .0973, .1099);
+const float HENYEYGREENSTEIN_SCATTERING = 0.76;
+const float3 ATMOSPHERE_ORIGIN = float3(0.0);
+const float ATMOSPHERE_SUN_POWER = 20.0;
+const float3 ATMOSPHERE_RAY = float3(55e-7, 13e-6, 22e-6);
+const float3 ATMOSPHERE_MIE = float3(21e-6);
+const float ATMOSPHERE_LIGHT_SAMPLES = 8;
+const float ATMOSPHERE_SAMPLES = 16;
+
+// Included from: ../math/const.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: some useful math constants
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/const.glsl
+// Included from: ../math/saturate.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: clamp a value between 0 and 1
+use: <float|float2|float3|float4> saturation(<float|float2|float3|float4> value)
+examples:
+    - https://raw.githubusercontent.com/patriciogonzalezvivo/lygia_examples/main/math_functions.frag
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../math/saturate.glsl
+
+// Stars deps
+// Included from: ../math/mod2.glsl
+/*
+contributors: Mercury
+description: |
+    Two dimensional modulus, returns the remainder of a division of two vectors.
+    Found at in Mercury's library https://mercury.sexy/hg_sdf/
+use: <float2> mod2(<float2> x, <float2> size)
+*/
+
+float2 mod2(inout float2 p, float s) {
+    float2 c = floor((p + s*0.5)/s);
+    p = mod(p + s*0.5,s) - s*0.5;
+    return c;
+}
+
+float2 mod2(inout float2 p, float2 s) {
+    float2 c = floor((p + s*0.5)/s);
+    p = mod(p + s*0.5,s) - s*0.5;
+    return c;
+}
+
+// End include: ../math/mod2.glsl
+// Included from: ../math/rotate3dX.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dX(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dX(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(1.0,0.0,0.0),
+                float3(0.0,c,s),
+                float3(0.0,-s,c));
+}
+
+// End include: ../math/rotate3dX.glsl
+// Included from: ../math/rotate3dZ.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: returns a 3x3 rotation matrix
+use: <float3x3> rotate3dZ(<float> radians)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 rotate3dZ(const in float r){
+    float c = cos(r);
+    float s = sin(r);
+    return float3x3(float3(c,s,0.),
+                float3(-s,c,0.),
+                float3(0.,0.,1.));
+}
+
+// End include: ../math/rotate3dZ.glsl
+// Included from: ../space/cart2polar.glsl
+/*
+contributors: [Ivan Dianov, Kathy McGuiness]
+description: cartesian to polar transformation.
+use: <float2|float3> cart2polar(<float2|float3> st)
+*/
+
+float2 cart2polar(in float2 st) {
+    return float2(atan(st.y, st.x), length(st));
+}
+
+// https://mathworld.wolfram.com/SphericalCoordinates.html
+float3 cart2polar( in float3 st ) {
+    float r = length(st);
+    float phi = acos(st.z/r);
+    float theta = atan(st.y, st.x);
+    return float3(r, phi, theta);
+}
+
+// End include: ../space/cart2polar.glsl
+// Included from: ../color/space/k2rgb.glsl
+// Already included or not found: ../../math/saturate.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Blackbody in kelvin to RGB. Range between 0.0 and 40000.0 Kelvin
+use: <float3> k2rgb(<float> wavelength)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 k2rgb(const in float t) {
+    float p = pow(t, -1.5);
+    float l = log(t);
+    float3 color = float3(
+        220000.0 * p + 0.5804,
+        0.3923 * l - 2.4431,
+        0.7615 * l - 5.681
+    );
+
+    if (t > 6500.0)
+        color.g = 138039.0 * p + 0.738;
+
+    color = saturate(color);
+    if (t < 1000.0)
+        color *= t/1000.0;
+
+    return color;
+}
+
+// float3 k2rgb(float k) {
+//     float3 result = float3(0.0);
+//     result += pow(k, 5.0)*float3(0.000000000003,0.000000000005,0.000000000002);
+//     result += pow(k, 4.0)*float3(-0.000000003171,-0.000000006209,-0.000000003218);
+//     result += pow(k, 3.0)*float3(0.000001228482,0.000002663965,0.000001592322);
+//     result += pow(k, 2.0)*float3(-0.000191890124,-0.000514748678,-0.000373276480);
+//     result += pow(k, 1.0)*float3(0.007157629359,0.041633483053,0.040925109898);
+//     result += pow(k, 0.0)*float3(0.949884505573,-0.338527499316,-0.649683924890);
+//     return result;
+// }
+
+// float3 k2rgb(float k) {
+//     float3 retColor = float3(0.0);
+
+//     k = clamp(k, 1000.0, 40000.0) / 100.0;
+//     if (k <= 66.0) {
+//         retColor.r = 1.0;
+//         retColor.g = saturate(0.39008157876901960784 * log(k) - 0.63184144378862745098);
+//     }
+//     else {
+//         float t = k - 60.0;
+//         retColor.r = saturate(1.29293618606274509804 * pow(t, -0.1332047592));
+//         retColor.g = saturate(1.12989086089529411765 * pow(t, -0.0755148492));
+//     }
+
+//     if (k >= 66.0)
+//         retColor.b = 1.0;
+//     else if(k <= 19.0)
+//         retColor.b = 0.0;
+//     else
+//         retColor.b = saturate(0.54320678911019607843 * log(k - 10.0) - 1.19625408914);
+
+//     return retColor;
+// }
+
+// End include: ../color/space/k2rgb.glsl
+// Included from: ../generative/random.glsl
+/*
+contributors: ["Patricio Gonzalez Vivo", "David Hoskins", "Inigo Quilez"]
+description: Pass a value and get some random normalize value between 0 and 1
+use: float random[2|3](<float|float2|float3> value)
+options:
+    - RANDOM_HIGHER_RANGE: for working with a range over 0 and 1
+    - RANDOM_SINLESS: Use sin-less random, which tolerates bigger values before producing pattern. From https://www.shadertoy.com/view/4djSRW
+    - RANDOM_SCALE: by default this scale if for number with a big range. For producing good random between 0 and 1 use bigger range
+examples:
+    - /shaders/generative_random.frag
+license:
+    - MIT License (MIT) Copyright 2014, David Hoskins
+*/
+
+float random(in float x) {
+    return fract(sin(x) * 43758.5453);
+}
+
+float random(in float2 st) {
+    return fract(sin(dot(st.xy, float2(12.9898, 78.233))) * 43758.5453);
+}
+
+float random(in float3 pos) {
+    return fract(sin(dot(pos.xyz, float3(70.9898, 78.233, 32.4355))) * 43758.5453123);
+}
+
+float random(in float4 pos) {
+    float dot_product = dot(pos, float4(12.9898,78.233,45.164,94.673));
+    return fract(sin(dot_product) * 43758.5453);
+}
+
+float2 random2(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float2 p) {
+    float3 p3 = fract(p.xyx * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float2 random2(float3 p3) {
+    p3 = fract(p3 * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+float3 random3(float p) {
+    float3 p3 = fract(float3(p) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yzx + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float2 p) {
+    float3 p3 = fract(float3(p.xyx) * RANDOM_SCALE.xyz);
+    p3 += dot(p3, p3.yxz + 19.19);
+    return fract((p3.xxy + p3.yzz) * p3.zyx);
+}
+
+float3 random3(float3 p) {
+    p = fract(p * RANDOM_SCALE.xyz);
+    p += dot(p, p.yxz + 19.19);
+    return fract((p.xxy + p.yzz) * p.zyx);
+}
+
+float4 random4(float p) {
+    float4 p4 = fract(p * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float2 p) {
+    float4 p4 = fract(p.xyxy * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float3 p) {
+    float4 p4 = fract(p.xyzx * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+
+float4 random4(float4 p4) {
+    p4 = fract(p4  * RANDOM_SCALE);
+    p4 += dot(p4, p4.wzxy + 19.19);
+    return fract((p4.xxyz + p4.yzzw) * p4.zywx);
+}
+// End include: ../generative/random.glsl
+
+// Included from: ray.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: Generic Ray Structure
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+struct Ray {
+    float3 origin;
+    float3 direction;
+};
+// End include: ray.glsl
+// Included from: common/rayleigh.glsl
+// Already included or not found: ../../math/const.glsl
+
+// Rayleigh phase
+float rayleigh(const in float mu) {
+    return 3. * (1. + mu*mu) / (16. * PI);
+}
+
+// End include: common/rayleigh.glsl
+// Included from: common/henyeyGreenstein.glsl
+// Already included or not found: ../../math/const.glsl
+
+// Henyey-Greenstein phase function factor [-1, 1]
+// represents the average cosine of the scattered directions
+// 0 is isotropic scattering
+// > 1 is forward scattering, < 1 is backwards
+
+float henyeyGreenstein(const in float mu) {
+    return max(0.0, (1.0 - HENYEYGREENSTEIN_SCATTERING*HENYEYGREENSTEIN_SCATTERING) / ((4. + PI) * pow(1.0 + HENYEYGREENSTEIN_SCATTERING*HENYEYGREENSTEIN_SCATTERING - 2.0 * HENYEYGREENSTEIN_SCATTERING * mu, 1.5)));
+}
+
+float henyeyGreenstein(float mu, float g) {
+    float gg = g * g;
+    return (1.0 / (4.0 * PI)) * ((1.0 - gg) / pow(1.0 + gg - 2.0 * g * mu, 1.5));
+}
+
+float henyeyGreenstein(float mu, float g, float dual_lobe_weight) {
+    return mix(henyeyGreenstein( mu, -g), henyeyGreenstein(mu, g), dual_lobe_weight);
+}
+// End include: common/henyeyGreenstein.glsl
+
+/*
+contributor: Patricio Gonzalez Vivo
+description: |
+    Rayleigh and Mie scattering atmosphere system.
+    Based on:
+    - ["Accurate Atmospheric Scattering" from GPU Gems2](https://developer.nvidia.com/gpugems/GPUGems2/gpugems2_chapter16.html)
+    - [Alan Zucconi's Atmospheric Scattering articles](https://www.alanzucconi.com/2017/10/10/atmospheric-scattering-6/)
+    - [Dimas Leenman atmosphere.glsl](https://github.com/Dimev/atmospheric-scattering-explained)
+    - [Simulating the Colors of the Sky](https://www.scratchapixel.com/lessons/procedural-generation-virtual-worlds/simulating-sky/simulating-colors-of-the-sky.html)
+    - [License CC0: Stars and galaxy by mrange](https://www.shadertoy.com/view/stBcW1)
+use: <float3> atmosphere(<float3> eye_dir, <float3> sun_dir)
+OPTIONS:
+    ATMOSPHERE_ORIGIN: Default float3(0.0)
+    ATMOSPHERE_SUN_POWER: sun power. Default 20.0
+    ATMOSPHERE_LIGHT_SAMPLES: Default 8
+    ATMOSPHERE_SAMPLES: Default 16
+    ATMOSPHERE_GROUND: Example float3( 0.37, 0.35, 0.34 )
+    ATMOSPHERE_STARS_LAYERS: Example 3
+    ATMOSPHERE_STARS_ELEVATION: Example u_time * 0.01
+    ATMOSPHERE_STARS_AZIMUTH: Example u_time * 0.05
+examples:
+    - /shaders/lighting_atmosphere.frag
+*/
+
+bool atmosphere_intersect(Ray ray, inout float t0, inout float t1) {
+    float3 L = ATMOSPHERE_ORIGIN - ray.origin;
+    float DT = dot(L, ray.direction);
+    float D2 = dot(L, L) - DT * DT;
+
+    const float R2 = 412164e8;
+    if (D2 > R2)
+        return false;
+
+    float AT = sqrt(R2 - D2);
+    t0 = DT - AT;
+    t1 = DT + AT;
+    return true;
+}
+
+float3 atmosphere_pos(Ray ray, float dist, float ds) {
+    return ray.origin + ray.direction * (dist + ds * 0.5);
+}
+
+float atmosphere_height(Ray ray, float dist,  float ds, inout float2 density) {
+    float3 p = atmosphere_pos(ray, dist, ds);
+    float h = length(p) - 6371e3;
+
+    density += exp(-h * float2(125e-6, 833e-6)) * ds; // Rayleigh
+    return h;
+}
+
+bool atmosphere_light(Ray ray, inout float2 depth) {
+    float t0 = 0.0;     // Atmosphere entry point
+    float t1 = 99999.0; // Atmosphere exit point
+
+    float dist = 0.;
+    float dstep = t1 / float(ATMOSPHERE_LIGHT_SAMPLES);
+    for (int i = 0; i < ATMOSPHERE_LIGHT_SAMPLES; i++) {
+        if (atmosphere_height(ray, dist,  dstep, depth) <= 0.0)
+            return false;
+
+        dist += dstep;
+    }
+
+    return true;
+}
+
+float3 atmosphere(Ray ray, float3 sun_dir) {
+    float t0 = 0.0;
+    float t1 = 99999.0;
+
+    float dstep = t1 / float(ATMOSPHERE_SAMPLES);
+    float2 depth = float2(0.0);
+
+    float3 sumR = float3(0.0, 0.0, 0.0);
+    float3 sumM = float3(0.0, 0.0, 0.0);
+    float dist = 0.0;
+    for (int i = 0; i < ATMOSPHERE_SAMPLES; i++) {
+        float2 density = float2(0.);
+
+            atmosphere_height(ray, dist, dstep, density);
+
+        depth += density;
+
+        float2 light = float2(0.);
+        if ( atmosphere_light(Ray(atmosphere_pos(ray, dist, dstep), sun_dir), light) ) {
+            float3 attn = exp(-ATMOSPHERE_RAY * (depth.x + light.x)
+                            -ATMOSPHERE_MIE * (depth.y + light.y));
+            sumR += density.x * attn;
+            sumM += density.y * attn;
+        }
+
+        dist += dstep;
+    }
+
+    float mu = dot(ray.direction, sun_dir);
+    sumR *= rayleigh(mu) * ATMOSPHERE_RAY;
+    sumM *= henyeyGreenstein(mu) * ATMOSPHERE_MIE;
+    float3 color = ATMOSPHERE_SUN_POWER * (sumR + sumM);
+
+    // Draw stars
+
+    return color;
+}
+
+float3 atmosphere(float3 eye_dir, float3 sun_dir) {
+    Ray ray = Ray(float3(0., 6371e3 + 1.0, 0.), eye_dir);
+    return atmosphere(ray, sun_dir);
+}

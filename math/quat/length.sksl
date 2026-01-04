@@ -1,0 +1,36 @@
+const float4 QUAT = float4;
+
+// Included from: lengthSq.glsl
+// Included from: type.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: quaternion type
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: type.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Returns the squared length of a quaternion.'
+use: <QUAT> quatLengthSq(<QUAT> q)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float quatLengthSq(QUAT q) { return dot(q.xyz, q.xyz) + q.w * q.w; }
+// End include: lengthSq.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: 'Returns the length of a quaternion'
+use: <QUAT> quatLength(<QUAT> q)
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float quatLength(QUAT q) { return sqrt(quatLengthSq(q)); }

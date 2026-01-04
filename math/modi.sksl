@@ -1,0 +1,10 @@
+/*
+contributors: Patricio Gonzalez Vivo
+description: |
+    Integer modulus, returns the remainder of a division of two integers.
+use: <int> modi(<int> x, <int> y)
+*/
+
+int modi(int x, int y) {
+    return x - y * int(floor(float(x) / float(y)));
+}

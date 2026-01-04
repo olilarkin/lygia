@@ -1,0 +1,112 @@
+const float SAMPLER_TYPE = sampler2D;
+const float DISPLACE_DEPTH = 1.;
+const float DISPLACE_PRECISION = 0.01;
+const float DISPLACE_MAX_ITERATIONS = 120;
+
+// Included from: ../space/lookAt.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: create a look at matrix. Right handed by default.
+use:
+    - <float3x3> lookAt(<float3> forward, <float3> up)
+    - <float3x3> lookAt(<float3> eye, <float3> target, <float3> up)
+    - <float3x3> lookAt(<float3> eye, <float3> target, <float> roll)
+    - <float3x3> lookAt(<float3> forward)
+options:
+    - LOOK_AT_LEFT_HANDED: assume a left-handed coordinate system
+    - LOOK_AT_RIGHT_HANDED: assume a right-handed coordinate system
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3x3 lookAt(float3 forward, float3 up) {
+    float3 zaxis = normalize(forward);
+    float3 xaxis = normalize(cross(up, zaxis));
+    float3 yaxis = cross(zaxis, xaxis);
+    return float3x3(xaxis, yaxis, zaxis);
+}
+
+float3x3 lookAt(float3 eye, float3 target, float3 up) {
+    float3 forward = normalize(target - eye);
+    return lookAt(forward, up);
+}
+
+float3x3 lookAt(float3 eye, float3 target, float roll) {
+    float3 up = float3(sin(roll), cos(roll), 0.0);
+    return lookAt(eye, target, up);
+}
+
+float3x3 lookAt(float3 forward) {
+    return lookAt(forward, float3(0.0, 1.0, 0.0));
+}
+
+// End include: ../space/lookAt.glsl
+// Included from: ../sampler.glsl
+/*
+contributors: Patricio Gonzalez Vivo
+description: It defines the default sampler type and function for the shader based on the version of GLSL.
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+// End include: ../sampler.glsl
+
+/*
+contributors: Patricio Gonzalez Vivo
+description: Displace UV space into a XYZ space using an heightmap
+use: <float3> displace(<SAMPLER_TYPE> tex, <float3> ro, <float3|float2> rd)
+options:
+    - SAMPLER_FNC(TEX, UV): optional depending the target version of GLSL (sample(...) or texture(...))
+    - BILATERALBLUR_AMOUNT
+    - BILATERALBLUR_TYPE
+    - BILATERALBLUR_SAMPLER_FNC
+license:
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Prosperity License - https://prosperitylicense.com/versions/3.0.0
+    - Copyright (c) 2021 Patricio Gonzalez Vivo under Patron License - https://lygia.xyz/license
+*/
+
+float3 displace(SAMPLER_TYPE tex, float3 ro, float3 rd) {
+
+    // the z length of the target vector
+    float dz = ro.z - DISPLACE_DEPTH;
+    float t = dz / rd.z;
+
+    // the intersection point between the ray and the highest point on the plane
+    float3 prev = float3(
+        ro.x - rd.x * t,
+        ro.y - rd.y * t,
+        ro.z - rd.z * t
+    );
+
+    float3 curr = prev;
+    float lastD = prev.z;
+    float hmap = 0.;
+    float df = 0.;
+
+    for (int i = 0; i < DISPLACE_MAX_ITERATIONS; i++) {
+        prev = curr;
+        curr = prev + rd * DISPLACE_PRECISION;
+
+        hmap = DISPLACE_SAMPLER_FNC(tex, curr.xy - 0.5 );
+        // distance to the displaced surface
+        float df = curr.z - hmap * DISPLACE_DEPTH;
+
+        // if we have an intersection
+        if (df < 0.0) {
+            // linear interpolation to find more precise df
+            float t = lastD / (abs(df)+lastD);
+            return (prev + t * (curr - prev)) + float3(0.5, 0.5, 0.0);
+        }
+        else
+            lastD = df;
+    }
+
+    return float3(0.0, 0.0, 1.0);
+}
+
+float3 displace(SAMPLER_TYPE tex, float3 ro, float2 uv) {
+    float3 rd = lookAt(-ro) * normalize(float3(uv - 0.5, 1.0));
+    return displace(tex, ro, rd);
+}
